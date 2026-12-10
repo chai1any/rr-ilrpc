@@ -4,6 +4,13 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://chony.si">
+    <img src="logo/chony-badge.png" alt="Chony Inc" height="22" align="absmiddle" />
+  </a>
+  &nbsp;A research by <a href="https://chony.si"><strong>Chony Inc</strong></a>
+</p>
+
 # RR-ILRPC v2 — Constant-Time Rank-Metric KEM with Sub-2.4 KB Category 5 Wire Size
 
 > Part of the unified [`chai1any/encryption`](https://github.com/chai1any/encryption) monorepo &middot; [encryption.red](https://encryption.red) &middot; [Monograph PDF](https://encryption.red/monograph.pdf)
