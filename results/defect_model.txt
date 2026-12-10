@@ -1,0 +1,2 @@
+RR-ILRPC-103-97 P(delta=1)=2^-31.00 P(delta=2)=2^-64.58 P(delta=3)=2^-100.39 P(delta=4)=2^-138.30 P(delta>=4)=2^-138.30 P(delta>=3)=2^-100.39 P(delta>=2)=2^-64.58
+RR-ILRPC-97-89 P(delta=1)=2^-25.00 P(delta=2)=2^-52.58 P(delta=3)=2^-82.39 P(delta=4)=2^-114.30 P(delta>=4)=2^-114.30 P(delta>=3)=2^-82.39 P(delta>=2)=2^-52.58

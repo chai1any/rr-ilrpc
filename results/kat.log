@@ -1,0 +1,4 @@
+$ ./build/kat results/kat 100
+RR-ILRPC-103-97 vectors=100 failures=0 sha256(rr103_97.kat)=35c38188b00b12de0e3bd5b4f27d56a94a25b9a8fb01392a77c69d8709967e52
+RR-ILRPC-97-89 vectors=100 failures=0 sha256(rr97_89.kat)=b2d20d3fa15a14fa4a7c03ec64537f66f73f3053783b33e2b3d6fc6ea150d055
+KAT files reproducible

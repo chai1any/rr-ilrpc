@@ -1,0 +1,8 @@
+RR-ILRPC-103-97: p_S=2^-136.000
+  depth 1: P(delta>1)=2^-64.585, union bound min(1, P+p_S)=2^-64.585
+  depth 2: P(delta>2)=2^-100.392, union bound min(1, P+p_S)=2^-100.392
+  depth 3: P(delta>3)=2^-138.299, union bound min(1, P+p_S)=2^-135.733
+RR-ILRPC-97-89: p_S=2^-72.000
+  depth 1: P(delta>1)=2^-52.585, union bound min(1, P+p_S)=2^-52.585
+  depth 2: P(delta>2)=2^-82.392, union bound min(1, P+p_S)=2^-71.999
+  depth 3: P(delta>3)=2^-114.299, union bound min(1, P+p_S)=2^-72.000

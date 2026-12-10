@@ -1,0 +1,56 @@
+== gcc (Debian 14.2.0-19) 14.2.0 | ASAN_OPTIONS=detect_leaks=1:abort_on_error=1:detect_stack_use_after_return=0
+profile=RR-ILRPC-103-97/v2/ mode=natural delta=0 trials=10000 threads=29 correct=10000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.7
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=1 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.8
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=2 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.9
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=3 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.9
+profile=RR-ILRPC-103-97/v2/ invalid=bitflip count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=all_zero count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=all_ff count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=noncanonical_trailing count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=wrong_key count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=random count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=flip_last_byte count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=swap_halves count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ mode=natural delta=0 trials=10000 threads=29 correct=10000 rejected=0 wrong_key=0 resampled_draws=0 seconds=0.7
+profile=RR-ILRPC-97-89/v2/ mode=forced delta=1 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.5
+profile=RR-ILRPC-97-89/v2/ mode=forced delta=2 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.5
+profile=RR-ILRPC-97-89/v2/ invalid=bitflip count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=all_zero count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=all_ff count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=noncanonical_trailing count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=wrong_key count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=random count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=flip_last_byte count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=swap_halves count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+RR-ILRPC-103-97 vectors=100 failures=0 sha256(rr103_97.kat)=35c38188b00b12de0e3bd5b4f27d56a94a25b9a8fb01392a77c69d8709967e52
+RR-ILRPC-97-89 vectors=100 failures=0 sha256(rr97_89.kat)=b2d20d3fa15a14fa4a7c03ec64537f66f73f3053783b33e2b3d6fc6ea150d055
+sanitized KAT output identical to release KAT files
+== Debian clang version 19.1.7 (3+b1) | ASAN_OPTIONS=detect_leaks=1:abort_on_error=1:detect_stack_use_after_return=1
+profile=RR-ILRPC-103-97/v2/ mode=natural delta=0 trials=10000 threads=29 correct=10000 rejected=0 wrong_key=0 resampled_draws=0 seconds=0.6
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=1 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.0
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=2 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=1.0
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=3 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=0.9
+profile=RR-ILRPC-103-97/v2/ invalid=bitflip count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=all_zero count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=all_ff count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=noncanonical_trailing count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=wrong_key count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=random count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=flip_last_byte count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-103-97/v2/ invalid=swap_halves count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ mode=natural delta=0 trials=10000 threads=29 correct=10000 rejected=0 wrong_key=0 resampled_draws=0 seconds=0.3
+profile=RR-ILRPC-97-89/v2/ mode=forced delta=1 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=0.7
+profile=RR-ILRPC-97-89/v2/ mode=forced delta=2 trials=1000 threads=29 correct=1000 rejected=0 wrong_key=0 resampled_draws=0 seconds=0.8
+profile=RR-ILRPC-97-89/v2/ invalid=bitflip count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=all_zero count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=all_ff count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=noncanonical_trailing count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=wrong_key count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=random count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=flip_last_byte count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=swap_halves count=250 equals_SHAKE256_rej=250 deterministic=250 accepted_as_valid=0
+RR-ILRPC-103-97 vectors=100 failures=0 sha256(rr103_97.kat)=35c38188b00b12de0e3bd5b4f27d56a94a25b9a8fb01392a77c69d8709967e52
+RR-ILRPC-97-89 vectors=100 failures=0 sha256(rr97_89.kat)=b2d20d3fa15a14fa4a7c03ec64537f66f73f3053783b33e2b3d6fc6ea150d055
+sanitized KAT output identical to release KAT files
+sanitizer suite: 0 sanitizer reports (any report aborts this script with a nonzero status)
+exit=0

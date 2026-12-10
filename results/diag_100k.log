@@ -1,0 +1,18 @@
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=1 trials=100000 threads=58 correct=100000 rejected=0 wrong_key=0 resampled_draws=0 seconds=37.9
+  stage1: hits=34921749 false_hits=12110 false_chosen=0 scans_without_hit=0/1200000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage2: hits=25598833 false_hits=1973 false_chosen=0 scans_without_hit=4830/1000000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage3: hits=0 false_hits=0 false_chosen=0 scans_without_hit=400000/400000 chosen(0=none,1=some)[only residual>0]: 0:100000 1:0 2:0 3:0 4:0 5:0 6:0 7:0
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=2 trials=100000 threads=58 correct=100000 rejected=0 wrong_key=0 resampled_draws=0 seconds=36.2
+  stage1: hits=20749071 false_hits=9480 false_chosen=0 scans_without_hit=4/1200000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage2: hits=4623250 false_hits=1567 false_chosen=0 scans_without_hit=177368/1000000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage3: hits=7984496 false_hits=0 false_chosen=0 scans_without_hit=4964/400000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+profile=RR-ILRPC-103-97/v2/ mode=forced delta=3 trials=100000 threads=58 correct=100000 rejected=0 wrong_key=0 resampled_draws=0 seconds=38.0
+  stage1: hits=1986946 false_hits=1039 false_chosen=0 scans_without_hit=203994/1200000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage2: hits=4553147 false_hits=1556 false_chosen=0 scans_without_hit=181311/1000000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage3: hits=7556440 false_hits=0 false_chosen=0 scans_without_hit=7035/400000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+profile=RR-ILRPC-97-89/v2/ mode=forced delta=1 trials=100000 threads=58 correct=100000 rejected=0 wrong_key=0 resampled_draws=4 seconds=30.4
+  stage2: hits=39604572 false_hits=16 false_chosen=0 scans_without_hit=9394/1600000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage3: hits=4 false_hits=4 false_chosen=0 scans_without_hit=399996/400000 chosen(0=none,1=some)[only residual>0]: 0:100000 1:0 2:0 3:0 4:0 5:0 6:0 7:0
+profile=RR-ILRPC-97-89/v2/ mode=forced delta=2 trials=100000 threads=58 correct=100000 rejected=0 wrong_key=0 resampled_draws=0 seconds=31.2
+  stage2: hits=2332731 false_hits=2 false_chosen=0 scans_without_hit=353726/1600000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0
+  stage3: hits=7903176 false_hits=0 false_chosen=0 scans_without_hit=5546/400000 chosen(0=none,1=some)[only residual>0]: 0:0 1:100000 2:0 3:0 4:0 5:0 6:0 7:0

@@ -1,0 +1,9 @@
+$ ./build/test_v2_9789 invalid 20000
+profile=RR-ILRPC-97-89/v2/ invalid=bitflip count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=all_zero count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=all_ff count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=noncanonical_trailing count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=wrong_key count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=random count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=flip_last_byte count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0
+profile=RR-ILRPC-97-89/v2/ invalid=swap_halves count=2500 equals_SHAKE256_rej=2500 deterministic=2500 accepted_as_valid=0

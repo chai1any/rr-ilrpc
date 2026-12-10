@@ -1,0 +1,108 @@
+== static audit: build/rr10397.o (gcc (Debian 14.2.0-19) 14.2.0, -O3 -march=native)
+hardware divide instructions (div/idiv/divq...): 0
+variable-latency vector/fp divide or sqrt (vdiv*/vsqrt*/sqrt*): 0
+calls to non-CT libc compare (memcmp/strcmp/bcmp): 0
+conditional branches per function (jcc inventory; data-independence is established by the trace test below):
+  <ct_init.part.0>:                            17
+  <ct_init>:                                   1
+  <ct_rref>:                                   27
+  <encode>:                                    5
+  <fast_product>:                              6
+  <frob_apply>:                                5
+  <frob_table.constprop.0>:                    43
+  <frob_table>:                                44
+  <hash>:                                      8
+  <peel_one>:                                  3
+  <peel_stage>:                                52
+  <recover>:                                   47
+  <rr103_97_decaps>:                           2
+  <rr103_97_encaps>:                           2
+  <rr103_97_encaps_derand>:                    5
+  <rr103_97_keygen>:                           4
+  <rr103_97_keygen_derand>:                    23
+  <vote>:                                      2
+external call targets (relocations):
+        1 CRYPTO_memcmp
+        2 EVP_Digest
+        1 EVP_DigestFinalXOF
+        1 EVP_DigestInit_ex
+        5 EVP_DigestUpdate
+        3 EVP_MD_CTX_free
+        1 EVP_MD_CTX_new
+        2 EVP_sha3_256
+        1 EVP_shake256
+       30 OPENSSL_cleanse
+        2 RAND_priv_bytes
+        4 __assert_fail
+        7 memcpy
+       11 memset
+        3 pthread_once
+        1 rr103_97_encaps_derand
+        1 rr103_97_keygen_derand
+        1 strlen
+== static audit: build/rr9789.o (gcc (Debian 14.2.0-19) 14.2.0, -O3 -march=native)
+hardware divide instructions (div/idiv/divq...): 0
+variable-latency vector/fp divide or sqrt (vdiv*/vsqrt*/sqrt*): 0
+calls to non-CT libc compare (memcmp/strcmp/bcmp): 0
+conditional branches per function (jcc inventory; data-independence is established by the trace test below):
+  <ct_init.part.0>:                            17
+  <ct_init>:                                   1
+  <ct_rref>:                                   25
+  <encode>:                                    5
+  <fast_product>:                              6
+  <frob_apply>:                                5
+  <frob_table.constprop.0>:                    43
+  <frob_table>:                                44
+  <hash>:                                      8
+  <peel_one.constprop.0>:                      3
+  <peel_stage.constprop.0>:                    23
+  <rr97_89_decaps>:                            45
+  <rr97_89_encaps>:                            2
+  <rr97_89_encaps_derand>:                     5
+  <rr97_89_keygen>:                            4
+  <rr97_89_keygen_derand>:                     23
+  <vote>:                                      2
+external call targets (relocations):
+        1 CRYPTO_memcmp
+        2 EVP_Digest
+        1 EVP_DigestFinalXOF
+        1 EVP_DigestInit_ex
+        5 EVP_DigestUpdate
+        3 EVP_MD_CTX_free
+        1 EVP_MD_CTX_new
+        2 EVP_sha3_256
+        1 EVP_shake256
+       30 OPENSSL_cleanse
+        2 RAND_priv_bytes
+        4 __assert_fail
+        7 memcpy
+       13 memset
+        3 pthread_once
+        1 rr97_89_encaps_derand
+        1 rr97_89_keygen_derand
+        1 strlen
+== dynamic control-flow trace (GCC -fsanitize-coverage=trace-pc, every basic block of the KEM)
+profile=RR-ILRPC-103-97/v2/ class=valid delta=0                samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=forced delta=1               samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=forced delta=2               samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=forced delta=3               samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=bit-flip invalid             samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=all-zero ct                  samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=all-0xFF ct                  samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=non-canonical trailing bit   samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=random ct                    samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+profile=RR-ILRPC-103-97/v2/ class=wrong secret key             samples=20 keygen=a1109ec31871a575/111372 encaps=b07ad1fe2624cc85/4928 decaps=29cc97b0d3410a5f/349230 identical
+RESULT profile=RR-ILRPC-103-97/v2/ traced_invocations=200 (x3 ops) mismatches=0 decaps_trace=29cc97b0d3410a5f blocks=349230 verdict=PASS
+profile=RR-ILRPC-97-89/v2/ class=valid delta=0                samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=forced delta=1               samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=forced delta=2               samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=bit-flip invalid             samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=all-zero ct                  samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=all-0xFF ct                  samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=non-canonical trailing bit   samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=random ct                    samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+profile=RR-ILRPC-97-89/v2/ class=wrong secret key             samples=20 keygen=dd0e4761e78c6439/91328 encaps=10aed20c20a0a058/4475 decaps=4775660c90d697dd/116753 identical
+RESULT profile=RR-ILRPC-97-89/v2/ traced_invocations=180 (x3 ops) mismatches=0 decaps_trace=4775660c90d697dd blocks=116753 verdict=PASS
+== negative control: one deliberate secret branch (if (ny != Y_BASE) nop) must be detected
+negative control: DETECTED (trace test is sensitive)
+exit=0

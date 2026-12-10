@@ -1,0 +1,15 @@
+== RR-ILRPC-97-89 decoder comparison, CT-1 (511-w single scan) vs CT-2 (shipped), 7 alternating runs, cpu 39
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.17 encaps_us=12.30 decaps_us=157.84
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.12 encaps_us=12.29 decaps_us=100.05
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.17 encaps_us=12.31 decaps_us=157.83
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.09 encaps_us=12.28 decaps_us=98.55
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.12 encaps_us=12.32 decaps_us=157.67
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.17 encaps_us=12.27 decaps_us=98.54
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.17 encaps_us=12.61 decaps_us=157.86
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.19 encaps_us=12.29 decaps_us=98.78
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.25 encaps_us=12.32 decaps_us=157.64
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.19 encaps_us=12.28 decaps_us=98.60
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.19 encaps_us=12.32 decaps_us=157.99
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.14 encaps_us=12.28 decaps_us=98.50
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.25 encaps_us=12.34 decaps_us=157.80
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.23 encaps_us=12.31 decaps_us=98.66

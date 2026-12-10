@@ -1,32 +1,16 @@
-/* Field, ring and binary-space arithmetic adapted from Round 5 rrct.c. */
+/* Field, ring and binary-space arithmetic. Profile constants come from params.h. */
 #include <assert.h>
 #include <immintrin.h>
 #include <stdint.h>
 #include <string.h>
 #include <openssl/crypto.h>
-#define RR_M 89
+#include "params.h"
 #define RANK 8
 #define D 9
-#define CT_YSLOTS 18
-#define CT_ESLOTS 9
 typedef __uint128_t fe;
 static const fe mask = ((fe)1 << RR_M) - 1;
-#if RR_N == 83
-#define TAP 7
-#elif RR_N == 103
-#define TAP 9
-#else
-#error unsupported profile
-#endif
-static inline fe times_reduction(fe h) {
-#if RR_M == 83
-    return h ^ (h << 2) ^ (h << 4) ^ (h << 7);
-#elif RR_M == 89
-    return h ^ (h << 38);
-#else
-#error Unsupported coefficient field
-#endif
-}
+/* Multiplication by z^m = 1 + z^MTAP in F_2[z]/(z^m + z^MTAP + 1). */
+static inline fe times_reduction(fe h) { return h ^ (h << RR_MTAP); }
 static inline fe mul(fe a, fe b) {
     __m128i x = (__m128i)a, y = (__m128i)b;
     fe l = (fe)_mm_clmulepi64_si128(x, y, 0x00);
@@ -128,11 +112,7 @@ static void fast_product(fe *out, const fe *a, const fe *b) {
     }
     for (int i = 2 * RR_N - 2; i >= RR_N; i--) {
         tmp[i - RR_N] ^= tmp[i];
-        tmp[i - RR_N + TAP] ^= tmp[i];
-#if RR_N == 83
-        tmp[i - RR_N + 4] ^= tmp[i];
-        tmp[i - RR_N + 2] ^= tmp[i];
-#endif
+        tmp[i - RR_N + RR_NTAP] ^= tmp[i];
     }
     memcpy(out, tmp, RR_N * sizeof(fe));
 }
@@ -147,11 +127,7 @@ static struct {
     fe tauinv_col[RR_M];       // tau^{-1}(e_j)
 } pub;
 static fe k_low(void) {
-    fe lower = ((fe)1 << TAP) | 1;
-#if RR_N == 83
-    lower |= 20;
-#endif
-    return lower;
+    return ((fe)1 << RR_NTAP) | 1;
 }
 static fe k_mul(fe a, fe b) { // K = F_2[X]/(P); public data only
     fe out = 0;
@@ -340,7 +316,7 @@ static inline void ct_insert(cttab *t, fe v) {
 // the top bit down; the pivot is the first unused row with that bit, selected with k-mask arithmetic,
 // extracted with a masked OR and removed from the other unused rows with a masked XOR. Unused rows never
 // keep a bit above the current column, so the pivot is final when chosen and goes to the public slot c.
-#define CT_ROWMAX (((D * CT_YSLOTS > RR_N ? D * CT_YSLOTS : RR_N) + 7) & ~7)
+#define CT_ROWMAX (((D * RR_Y > RR_N ? D * RR_Y : RR_N) + 7) & ~7)
 static void ct_echelon(cttab *t, const fe *v, int k) {
     uint64_t lo[CT_ROWMAX] __attribute__((aligned(64))), hi[CT_ROWMAX] __attribute__((aligned(64)));
     const int nv = (k + 7) / 8;

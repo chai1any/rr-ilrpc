@@ -1,0 +1,10 @@
+date: Thu Dec 10 16:05:31 UTC 2026
+cpu: AMD EPYC 9B45 (80 logical cpus, 40 cores x 2 SMT, 1 socket)
+kernel: 6.12.113+deb13-cloud-amd64
+gcc: gcc (Debian 14.2.0-19) 14.2.0
+clang: Debian clang version 19.1.7 (3+b1)
+openssl: OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)
+cflags: -O3 -std=gnu11 -march=native
+tsc: tsc_known_freq
+governor: n/a
+cpu39 MHz: cpu MHz		: 2695.948

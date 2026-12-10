@@ -1,0 +1,2 @@
+$ ./build/test_v2_9789_ct1 forced 1 10000 58
+profile=RR-ILRPC-97-89/v2/ mode=forced delta=1 trials=10000 threads=58 correct=10000 rejected=0 wrong_key=0 resampled_draws=0 seconds=3.3

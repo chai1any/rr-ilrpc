@@ -1,0 +1,12 @@
+profile=RR-ILRPC-97-89/v2/ pair=2 (valid vs all-zero ct) measurements=10000000 pool_per_class=262144 cpu=30 gen_threads=58 gen_seconds=23
+progress=1000000 counted=900000 n0=449994 n1=450006 mean0=313986.3 mean1=313856.6 t_raw=0.636 t_max=1.135 (test 54) bad=0
+progress=2000000 counted=1900000 n0=949999 n1=950001 mean0=312631.6 mean1=312582.2 t_raw=0.449 t_max=0.998 (test 56) bad=0
+progress=3000000 counted=2900000 n0=1450000 n1=1450000 mean0=310876.8 mean1=310848.8 t_raw=0.384 t_max=1.298 (test 36) bad=0
+progress=4000000 counted=3900000 n0=1949997 n1=1950003 mean0=309070.4 mean1=309031.9 t_raw=0.685 t_max=1.100 (test 33) bad=0
+progress=5000000 counted=4900000 n0=2449999 n1=2450001 mean0=302597.3 mean1=302574.2 t_raw=0.494 t_max=0.809 (test 65) bad=0
+progress=6000000 counted=5900000 n0=2949996 n1=2950004 mean0=298173.5 mean1=298154.1 t_raw=0.484 t_max=0.637 (test 65) bad=0
+progress=7000000 counted=6900000 n0=3450002 n1=3449998 mean0=297510.8 mean1=297495.5 t_raw=0.421 t_max=0.689 (test 65) bad=0
+progress=8000000 counted=7900000 n0=3949997 n1=3950003 mean0=299514.3 mean1=299501.7 t_raw=0.388 t_max=0.745 (test 65) bad=0
+progress=9000000 counted=8900000 n0=4449995 n1=4450005 mean0=296781.8 mean1=296771.2 t_raw=0.362 t_max=0.699 (test 65) bad=0
+progress=10000000 counted=9900000 n0=4949994 n1=4950006 mean0=294310.1 mean1=294301.1 t_raw=0.335 t_max=0.697 (test 65) bad=0
+RESULT profile=RR-ILRPC-97-89/v2/ pair=2 (valid vs all-zero ct) measurements=10000000 counted=9900000 cpu=30 t_raw=0.335 t_crop50=0.072 t_crop90=0.006 max_abs_t_over_101_tests=0.697 bad_outputs=0 verdict=PASS(|t|<4.5)

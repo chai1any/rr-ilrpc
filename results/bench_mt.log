@@ -1,0 +1,17 @@
+== multi-core full-exchange throughput (10 s per point)
+# threads=1 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=1 exchanges=25639 elapsed=10.00s exchanges_per_sec=2564
+scheme=RR-ILRPC-97-89 threads=1 exchanges=50965 elapsed=10.00s exchanges_per_sec=5096
+scheme=ML-KEM-1024 threads=1 exchanges=67052 elapsed=10.00s exchanges_per_sec=6705
+# threads=8 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=8 exchanges=195967 elapsed=10.00s exchanges_per_sec=19595
+scheme=RR-ILRPC-97-89 threads=8 exchanges=402056 elapsed=10.00s exchanges_per_sec=40203
+scheme=ML-KEM-1024 threads=8 exchanges=527768 elapsed=10.00s exchanges_per_sec=52774
+# threads=32 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=32 exchanges=717912 elapsed=10.00s exchanges_per_sec=71775
+scheme=RR-ILRPC-97-89 threads=32 exchanges=1445267 elapsed=10.00s exchanges_per_sec=144507
+scheme=ML-KEM-1024 threads=32 exchanges=1748502 elapsed=10.00s exchanges_per_sec=174823
+# threads=64 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=64 exchanges=958660 elapsed=10.00s exchanges_per_sec=95831
+scheme=RR-ILRPC-97-89 threads=64 exchanges=1951146 elapsed=10.00s exchanges_per_sec=195065
+scheme=ML-KEM-1024 threads=64 exchanges=2196189 elapsed=10.00s exchanges_per_sec=219561

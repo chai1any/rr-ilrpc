@@ -1,0 +1,92 @@
+== single-core latency: 7 interleaved runs x 2,000 exchanges, pinned to cpu 39
+# OpenSSL: OpenSSL 3.5.10 1 Dec 2026 | cpu=39 | runs=7 iters/run=2000
+run=0 scheme=RR-ILRPC-103-97 keygen=104.35 encaps=13.71 decaps=270.69 exchange=390.94 (us, run medians)
+run=0 scheme=RR-ILRPC-97-89 keygen=82.83 encaps=12.28 decaps=98.51 exchange=193.73 (us, run medians)
+run=0 scheme=ML-KEM-1024 keygen=51.92 encaps=50.41 decaps=45.34 exchange=147.76 (us, run medians)
+run=1 scheme=RR-ILRPC-97-89 keygen=82.85 encaps=12.28 decaps=98.61 exchange=193.83 (us, run medians)
+run=1 scheme=ML-KEM-1024 keygen=51.97 encaps=50.49 decaps=45.29 exchange=147.84 (us, run medians)
+run=1 scheme=RR-ILRPC-103-97 keygen=104.48 encaps=13.68 decaps=270.87 exchange=391.06 (us, run medians)
+run=2 scheme=ML-KEM-1024 keygen=51.73 encaps=50.27 decaps=45.23 exchange=147.35 (us, run medians)
+run=2 scheme=RR-ILRPC-103-97 keygen=104.40 encaps=13.69 decaps=270.51 exchange=390.83 (us, run medians)
+run=2 scheme=RR-ILRPC-97-89 keygen=82.76 encaps=12.28 decaps=98.53 exchange=193.65 (us, run medians)
+run=3 scheme=RR-ILRPC-103-97 keygen=104.37 encaps=13.69 decaps=270.50 exchange=390.84 (us, run medians)
+run=3 scheme=RR-ILRPC-97-89 keygen=82.94 encaps=12.29 decaps=98.62 exchange=193.97 (us, run medians)
+run=3 scheme=ML-KEM-1024 keygen=51.89 encaps=50.41 decaps=45.33 exchange=147.72 (us, run medians)
+run=4 scheme=RR-ILRPC-97-89 keygen=82.88 encaps=12.27 decaps=98.61 exchange=193.87 (us, run medians)
+run=4 scheme=ML-KEM-1024 keygen=51.81 encaps=50.26 decaps=45.29 exchange=147.46 (us, run medians)
+run=4 scheme=RR-ILRPC-103-97 keygen=104.45 encaps=13.72 decaps=271.14 exchange=391.22 (us, run medians)
+run=5 scheme=ML-KEM-1024 keygen=51.82 encaps=50.32 decaps=45.31 exchange=147.60 (us, run medians)
+run=5 scheme=RR-ILRPC-103-97 keygen=104.37 encaps=13.71 decaps=271.19 exchange=391.14 (us, run medians)
+run=5 scheme=RR-ILRPC-97-89 keygen=82.92 encaps=12.27 decaps=98.64 exchange=194.00 (us, run medians)
+run=6 scheme=RR-ILRPC-103-97 keygen=104.55 encaps=13.70 decaps=271.56 exchange=391.47 (us, run medians)
+run=6 scheme=RR-ILRPC-97-89 keygen=82.94 encaps=12.28 decaps=98.60 exchange=193.92 (us, run medians)
+run=6 scheme=ML-KEM-1024 keygen=51.96 encaps=50.43 decaps=45.35 exchange=147.89 (us, run medians)
+
+| Scheme | Wire (PK+CT) | KeyGen µs | Encaps µs | Decaps µs | Full exchange µs |
+|---|---:|---:|---:|---:|---:|
+| RR-ILRPC-103-97 | 2395 B | 104.4 (104.3–104.5) | 13.7 (13.7–13.7) | 270.9 (270.5–271.6) | 391.1 (390.8–391.5) |
+| RR-ILRPC-97-89 | 2063 B | 82.9 (82.8–82.9) | 12.3 (12.3–12.3) | 98.6 (98.5–98.6) | 193.9 (193.7–194.0) |
+| ML-KEM-1024 | 3136 B | 51.9 (51.7–52.0) | 50.4 (50.3–50.5) | 45.3 (45.2–45.3) | 147.7 (147.4–147.9) |
+
+Cells: median of the per-run medians (min–max of the per-run medians).
+== live loopback TCP + AES-256-GCM: 7 runs x 2,000 exchanges, server cpu 39, client cpu 37
+# OpenSSL 3.5.10 1 Dec 2026 | loopback TCP_NODELAY | server cpu 39, client cpu 37 | runs=7 exchanges/run=2000 (+10% warm-up)
+run=0 scheme=RR-ILRPC-103-97 median_rtt_us=436.42 wire_bytes=2581
+run=0 scheme=RR-ILRPC-97-89 median_rtt_us=229.34 wire_bytes=2249
+run=0 scheme=ML-KEM-1024 median_rtt_us=189.51 wire_bytes=3322
+run=1 scheme=RR-ILRPC-97-89 median_rtt_us=228.71 wire_bytes=2249
+run=1 scheme=ML-KEM-1024 median_rtt_us=189.12 wire_bytes=3322
+run=1 scheme=RR-ILRPC-103-97 median_rtt_us=434.48 wire_bytes=2581
+run=2 scheme=ML-KEM-1024 median_rtt_us=189.33 wire_bytes=3322
+run=2 scheme=RR-ILRPC-103-97 median_rtt_us=435.29 wire_bytes=2581
+run=2 scheme=RR-ILRPC-97-89 median_rtt_us=228.93 wire_bytes=2249
+run=3 scheme=RR-ILRPC-103-97 median_rtt_us=434.70 wire_bytes=2581
+run=3 scheme=RR-ILRPC-97-89 median_rtt_us=228.32 wire_bytes=2249
+run=3 scheme=ML-KEM-1024 median_rtt_us=189.23 wire_bytes=3322
+run=4 scheme=RR-ILRPC-97-89 median_rtt_us=228.16 wire_bytes=2249
+run=4 scheme=ML-KEM-1024 median_rtt_us=189.15 wire_bytes=3322
+run=4 scheme=RR-ILRPC-103-97 median_rtt_us=434.24 wire_bytes=2581
+run=5 scheme=ML-KEM-1024 median_rtt_us=189.16 wire_bytes=3322
+run=5 scheme=RR-ILRPC-103-97 median_rtt_us=441.02 wire_bytes=2581
+run=5 scheme=RR-ILRPC-97-89 median_rtt_us=228.36 wire_bytes=2249
+run=6 scheme=RR-ILRPC-103-97 median_rtt_us=434.93 wire_bytes=2581
+run=6 scheme=RR-ILRPC-97-89 median_rtt_us=228.12 wire_bytes=2249
+run=6 scheme=ML-KEM-1024 median_rtt_us=189.13 wire_bytes=3322
+
+| Scheme | KEM wire (PK+CT) | Total wire / exchange | Live TCP+GCM RTT µs: median (min–max of 7 run medians) |
+|---|---:|---:|---:|
+| RR-ILRPC-103-97 | 2395 B | 2581 B | 434.9 (434.2–441.0) |
+| RR-ILRPC-97-89 | 2063 B | 2249 B | 228.4 (228.1–229.3) |
+| ML-KEM-1024 | 3136 B | 3322 B | 189.2 (189.1–189.5) |
+== RR-ILRPC-97-89 decoder comparison, CT-1 (511-w single scan) vs CT-2 (shipped), 7 alternating runs, cpu 39
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.17 encaps_us=12.30 decaps_us=157.84
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.12 encaps_us=12.29 decaps_us=100.05
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.17 encaps_us=12.31 decaps_us=157.83
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.09 encaps_us=12.28 decaps_us=98.55
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.12 encaps_us=12.32 decaps_us=157.67
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.17 encaps_us=12.27 decaps_us=98.54
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.17 encaps_us=12.61 decaps_us=157.86
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.19 encaps_us=12.29 decaps_us=98.78
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.25 encaps_us=12.32 decaps_us=157.64
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.19 encaps_us=12.28 decaps_us=98.60
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.19 encaps_us=12.32 decaps_us=157.99
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.14 encaps_us=12.28 decaps_us=98.50
+profile=RR-ILRPC-97-89/v2/ depth=CT-1 cpu=39 keygen_us=83.25 encaps_us=12.34 decaps_us=157.80
+profile=RR-ILRPC-97-89/v2/ depth=CT-2 cpu=39 keygen_us=83.23 encaps_us=12.31 decaps_us=98.66
+== multi-core full-exchange throughput (10 s per point)
+# threads=1 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=1 exchanges=25639 elapsed=10.00s exchanges_per_sec=2564
+scheme=RR-ILRPC-97-89 threads=1 exchanges=50965 elapsed=10.00s exchanges_per_sec=5096
+scheme=ML-KEM-1024 threads=1 exchanges=67052 elapsed=10.00s exchanges_per_sec=6705
+# threads=8 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=8 exchanges=195967 elapsed=10.00s exchanges_per_sec=19595
+scheme=RR-ILRPC-97-89 threads=8 exchanges=402056 elapsed=10.00s exchanges_per_sec=40203
+scheme=ML-KEM-1024 threads=8 exchanges=527768 elapsed=10.00s exchanges_per_sec=52774
+# threads=32 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=32 exchanges=717912 elapsed=10.00s exchanges_per_sec=71775
+scheme=RR-ILRPC-97-89 threads=32 exchanges=1445267 elapsed=10.00s exchanges_per_sec=144507
+scheme=ML-KEM-1024 threads=32 exchanges=1748502 elapsed=10.00s exchanges_per_sec=174823
+# threads=64 seconds=10.0; thread i pinned to cpu i (cpus 0-39 are distinct physical cores, 40-79 their SMT siblings)
+scheme=RR-ILRPC-103-97 threads=64 exchanges=958660 elapsed=10.00s exchanges_per_sec=95831
+scheme=RR-ILRPC-97-89 threads=64 exchanges=1951146 elapsed=10.00s exchanges_per_sec=195065
+scheme=ML-KEM-1024 threads=64 exchanges=2196189 elapsed=10.00s exchanges_per_sec=219561

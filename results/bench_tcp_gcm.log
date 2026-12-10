@@ -1,0 +1,29 @@
+== live loopback TCP + AES-256-GCM: 7 runs x 2,000 exchanges, server cpu 39, client cpu 37
+# OpenSSL 3.5.10 1 Dec 2026 | loopback TCP_NODELAY | server cpu 39, client cpu 37 | runs=7 exchanges/run=2000 (+10% warm-up)
+run=0 scheme=RR-ILRPC-103-97 median_rtt_us=436.42 wire_bytes=2581
+run=0 scheme=RR-ILRPC-97-89 median_rtt_us=229.34 wire_bytes=2249
+run=0 scheme=ML-KEM-1024 median_rtt_us=189.51 wire_bytes=3322
+run=1 scheme=RR-ILRPC-97-89 median_rtt_us=228.71 wire_bytes=2249
+run=1 scheme=ML-KEM-1024 median_rtt_us=189.12 wire_bytes=3322
+run=1 scheme=RR-ILRPC-103-97 median_rtt_us=434.48 wire_bytes=2581
+run=2 scheme=ML-KEM-1024 median_rtt_us=189.33 wire_bytes=3322
+run=2 scheme=RR-ILRPC-103-97 median_rtt_us=435.29 wire_bytes=2581
+run=2 scheme=RR-ILRPC-97-89 median_rtt_us=228.93 wire_bytes=2249
+run=3 scheme=RR-ILRPC-103-97 median_rtt_us=434.70 wire_bytes=2581
+run=3 scheme=RR-ILRPC-97-89 median_rtt_us=228.32 wire_bytes=2249
+run=3 scheme=ML-KEM-1024 median_rtt_us=189.23 wire_bytes=3322
+run=4 scheme=RR-ILRPC-97-89 median_rtt_us=228.16 wire_bytes=2249
+run=4 scheme=ML-KEM-1024 median_rtt_us=189.15 wire_bytes=3322
+run=4 scheme=RR-ILRPC-103-97 median_rtt_us=434.24 wire_bytes=2581
+run=5 scheme=ML-KEM-1024 median_rtt_us=189.16 wire_bytes=3322
+run=5 scheme=RR-ILRPC-103-97 median_rtt_us=441.02 wire_bytes=2581
+run=5 scheme=RR-ILRPC-97-89 median_rtt_us=228.36 wire_bytes=2249
+run=6 scheme=RR-ILRPC-103-97 median_rtt_us=434.93 wire_bytes=2581
+run=6 scheme=RR-ILRPC-97-89 median_rtt_us=228.12 wire_bytes=2249
+run=6 scheme=ML-KEM-1024 median_rtt_us=189.13 wire_bytes=3322
+
+| Scheme | KEM wire (PK+CT) | Total wire / exchange | Live TCP+GCM RTT µs: median (min–max of 7 run medians) |
+|---|---:|---:|---:|
+| RR-ILRPC-103-97 | 2395 B | 2581 B | 434.9 (434.2–441.0) |
+| RR-ILRPC-97-89 | 2063 B | 2249 B | 228.4 (228.1–229.3) |
+| ML-KEM-1024 | 3136 B | 3322 B | 189.2 (189.1–189.5) |

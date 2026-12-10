@@ -1,7 +1,8 @@
+/* CT-1 comparison decoder (v1): one rank-one scan over all 511 w in F_2^9. Built only with RR_DEPTH=1. */
 /* L(a)_{lj} = lambda(a f_l y_j). For a codimension-one defect, each
  * a in E maps to w tensor u, where u is the missing coset in S-dual
  * coordinates. Search all 511 w in eight parallel lanes. */
-enum { Y = CT_YSLOTS, EQUATIONS = D * Y, WORDS = (EQUATIONS+63)/64 };
+enum { Y = RR_Y, EQUATIONS = D * Y, WORDS = (EQUATIONS+63)/64 };
 typedef struct { uint64_t v[WORDS]; } syndrome_bits;
 static void quotient(syndrome_bits image[EQUATIONS], const fe products[EQUATIONS]) {
     syndrome_bits pivot[EQUATIONS] = {0};

@@ -1,0 +1,6 @@
+coefficient field F_2^97: X^97+X^6+1 sympy.is_irreducible=True rabin=True
+coefficient field F_2^89: X^89+X^38+1 sympy.is_irreducible=True rabin=True
+ring K, n=103: X^103+X^9+1 sympy.is_irreducible=True rabin=True
+ring K, n=97: X^97+X^6+1 sympy.is_irreducible=True rabin=True
+profile (103,97): gcd(n,m)=1 -> ring modulus irreducible over F_2^97: True
+profile (97,89): gcd(n,m)=1 -> ring modulus irreducible over F_2^89: True
