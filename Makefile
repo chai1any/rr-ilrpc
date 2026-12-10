@@ -3,17 +3,21 @@ CFLAGS  ?= -O3 -std=gnu11 -march=native -Wall -Wextra -Wno-unused-function -Iinc
 LDFLAGS ?= -lcrypto -lpthread -lm
 SRC     := src/rr.c src/arith.h src/params.h src/repair_peel.h src/repair_ct1.h include/rr_ilrpc.h
 
-all: build/librr_ilrpc.a build/test_v2_10397 build/test_v2_9789 build/kat build/bench_v2 build/bench_tcp_gcm build/dudect_v2_10397 build/dudect_v2_9789
+all: build/librr_ilrpc.a build/librr_ilrpc.so build/rr-ilrpc build/test_v2_10397 build/test_v2_9789 build/kat build/bench_v2 build/bench_tcp_gcm build/dudect_v2_10397 build/dudect_v2_9789
 
 build:
 	mkdir -p build
 
 build/rr10397.o: $(SRC) | build
-	$(CC) $(CFLAGS) -DRR_PROFILE=10397 -c src/rr.c -o $@
+	$(CC) $(CFLAGS) -fPIC -DRR_PROFILE=10397 -c src/rr.c -o $@
 build/rr9789.o: $(SRC) | build
-	$(CC) $(CFLAGS) -DRR_PROFILE=9789 -c src/rr.c -o $@
+	$(CC) $(CFLAGS) -fPIC -DRR_PROFILE=9789 -c src/rr.c -o $@
 build/librr_ilrpc.a: build/rr10397.o build/rr9789.o
 	ar rcs $@ $^
+build/librr_ilrpc.so: build/rr10397.o build/rr9789.o
+	$(CC) -shared $^ -o $@ $(LDFLAGS)
+build/rr-ilrpc: tools/rr_ilrpc_cli.c build/librr_ilrpc.a | build
+	$(CC) $(CFLAGS) $< build/librr_ilrpc.a -o $@ $(LDFLAGS)
 
 build/test_v2_%: tests/test_v2.c $(SRC) | build
 	$(CC) $(CFLAGS) -DRR_PROFILE=$* $< -o $@ $(LDFLAGS)

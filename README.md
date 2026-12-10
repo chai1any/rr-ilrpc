@@ -1,4 +1,16 @@
+<p align="center">
+  <a href="https://encryption.red">
+    <img src="logo/encryption-red.svg" alt="ENCRYPTION.red" width="380" />
+  </a>
+</p>
+
 # RR-ILRPC v2 — Constant-Time Rank-Metric KEM with Sub-2.4 KB Category 5 Wire Size
+
+> Part of the unified [`chai1any/encryption`](https://github.com/chai1any/encryption) monorepo &middot; [encryption.red](https://encryption.red) &middot; [Monograph PDF](https://encryption.red/monograph.pdf)
+
+```sh
+curl -fsSL https://encryption.red/install.sh | sh
+```
 
 **RR-ILRPC** (*Support-Rounded Ideal-LRPC*) is a research key-encapsulation mechanism over binary
 extension-field ideal codes $\mathbb{F}_{2^m}[X]/(P(X))$. It is neither lattice- nor isogeny-based. Ciphertexts are
