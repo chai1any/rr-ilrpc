@@ -20,20 +20,32 @@ Irreducibility ([polys.txt](polys.txt)): z^97+z^6+1, z^89+z^38+1, X^103+X^9+1 an
 over F_2, by both sympy and an independent Rabin test. gcd(103,97) = gcd(97,89) = 1, so each ring modulus stays
 irreducible over its coefficient field.
 
-Modeled DFR: exact rationals ([dfr_model.txt](dfr_model.txt), [defect_model.txt](defect_model.txt)), with the
-iid rank model for the defect and Möbius inversion for the product deficiency p_S.
+Modeled DFR: exact rationals ([dfr_model.txt](dfr_model.txt), [defect_model.txt](defect_model.txt)). Four events
+are kept apart:
+
+1. *product rank loss*, b = dim(FE) < 72;
+2. the *syndrome defect* δ = b − dim S, i.e. rank loss relative to the product;
+3. *closure surplus*, (F·S^⊥)^⊥ strictly larger than E;
+4. *repair failure*.
+
+The iid rank model gives P(δ) under full product rank (b = 72). p_S is a *closure-surplus surrogate*: the exact
+Möbius-inversion probability that 9 independent uniform 64-spaces of F_2^(m−8) meet nontrivially. The real
+scaled spaces share F and E, so p_S is a model quantity. The union P(δ > depth) + p_S does not count product
+rank loss or repair failure.
 
 | Profile | P(δ=1) | P(δ=2) | P(δ=3) | P(δ≥4) | p_S | Union bound at shipped depth |
 |---|---:|---:|---:|---:|---:|---:|
 | 103-97 | 2^-31.00 | 2^-64.58 | 2^-100.39 | 2^-138.30 | 2^-136.00 | **2^-135.733** (depth 3) |
 | 97-89 | 2^-25.00 | 2^-52.58 | 2^-82.39 | 2^-114.30 | 2^-72.00 | **2^-71.999** (depth 2); CT-1 would be 2^-52.585 |
 
-These figures assume perfect repair up to the depth. Section 9 covers what is actually established.
+These figures assume full product rank and perfect repair up to the depth. The 97-89 union is
+2^-71.9989 ≈ 1.0007 · 2^-72, so the strict modeled bound is ≤ 2^-71.99 (shown rounded as 2^-71.999). Section 9
+covers what is actually established.
 
 ## 2. KDF (v2)
 
-All hashes are SHAKE256 over `"RR-ILRPC-103-97/v2/"` or `"RR-ILRPC-97-89/v2/"`, then a purpose tag, then
-fixed-length inputs:
+All hashes except the public-key digest `pkh = SHA3-256(pk)` are SHAKE256 over `"RR-ILRPC-103-97/v2/"` or
+`"RR-ILRPC-97-89/v2/"`, then a purpose tag, then fixed-length inputs:
 
 - `coins = H(…"coins" ‖ pkh ‖ tb)`
 - `key = H(…"key" ‖ pkh ‖ tb ‖ ct)`, derived directly from the full chart secret with no 32-byte intermediate
@@ -64,8 +76,16 @@ planted trials each for 103-97 δ=1/2/3 and 97-89 δ=1/2.
 
 - All **500,000/500,000** were correct.
 - In every stage, **0** voted (peeled) vectors fell outside the true bad-functional space.
-- Spurious *candidates* do occur: for example, 1,098 among 1.99 M stage-1 candidates at δ=3. The vote always
-  discarded them.
+- Spurious *candidates* do occur: for example, 1,039 among 1,986,946 stage-1 candidates at δ=3 in this archived
+  log (a later rerun saw 1,076 of 1,988,888; counts vary across draws). The vote always discarded them.
+- Only these 500,000 diagnostic trials ran the ground-truth observer; the 50,000 campaign trials above did not.
+- This archived log uses the old diagnostic format. Its "chosen" column counted the vote's proposal before the
+  peel gate, so at δ=1 and δ=2 the 103-97 stage-1 counts (100,000 each) are proposals that were never applied
+  (stage 1 is gated on ny = 28). Its "scans" counter counted 32-candidate chunks, not full scans. The zero
+  false-choice counts remain zero when restricted to applied peels. The diagnostic build now reports
+  `votes_proposed`, `peels_applied`, `false_proposed`, `false_applied`, `chunks32_without_candidate`,
+  `max_distinct_candidates` and `votes_over_16_distinct` using the same gate as `peel_one`
+  (`make build/diag_v2_10397 && build/diag_v2_10397 forced 3 100000 <threads>`).
 
 ## 4. Malformed inputs ([invalid_independent_ref.log](invalid_independent_ref.log))
 
@@ -107,15 +127,19 @@ are reproducible byte-for-byte across runs and builds.
 **Static** ([audit_ct.log](audit_ct.log)), on the production objects:
 
 - 0 `div`/`idiv`, 0 vector/FP divide or sqrt, 0 calls to `memcmp`/`strcmp`/`bcmp`.
-- External calls are only OpenSSL EVP/SHAKE/SHA3, `CRYPTO_memcmp`, `OPENSSL_cleanse`, `RAND_priv_bytes`,
-  `memcpy`/`memset`/`strlen`, and asserts on public table setup.
+- Inventory of external calls (names from the relocation list in the log): OpenSSL EVP/SHAKE/SHA3,
+  `CRYPTO_memcmp`, `OPENSSL_cleanse`, `RAND_priv_bytes`, `memcpy`/`memset`/`strlen`, `pthread_once` (one-time
+  public table setup), and asserts on public table setup. The compare counts come from plain disassembly of the
+  relocatable objects. This is an inventory, not a proof.
 - Conditional branches are inventoried per function in the log. The dynamic trace below establishes that they
   are data-independent.
 
 **Dynamic control-flow trace.** The whole KEM plus harness were built with GCC `-fsanitize-coverage=trace-pc`.
-Each trace is an FNV-1a hash of every basic-block PC, relative to the callback so it is ASLR-stable. Ten input
-classes × 20 samples per profile were traced: valid, δ=1, δ=2, δ=3, bit flip, all-zero, all-0xFF, non-canonical,
-random, and wrong key. Every sample of every class gave one identical trace per operation:
+Each trace is an FNV-1a hash of every basic-block PC, relative to the callback so it is ASLR-stable. The input
+classes are valid, δ=1, δ=2, δ=3, bit flip, all-zero, all-0xFF, non-canonical, random, and wrong key, with 20
+samples each. That gives 10 classes (200 invocations) for 103-97 and 9 classes (180) for 97-89, which skips δ=3
+because it is beyond its depth. KeyGen and Encaps are traced through the deterministic `_derand` entry points on
+fresh random seeds. Every sample of every class gave one identical trace per operation:
 
 | Profile | Decaps trace | Blocks | KeyGen | Encaps |
 |---|---|---:|---|---|
@@ -126,9 +150,12 @@ Negative control: inserting a single `if (ny != Y_BASE) nop` is **detected**.
 
 **dudect** ([dudect/](dudect/)):
 
-- 10,000,000 measurements per class pair, of which the first 100,000 calibrate the crop thresholds.
+- 10,000,000 measurements per class pair. The first 100,000 calibrate the crop thresholds, and 9,900,000 are
+  counted.
+- The baseline class is *natural valid*: unconditioned honest ciphertexts, with no δ = 0 test.
 - Each class has its own pool of **262,144 independently generated** samples: fresh key, fresh chart secret,
-  fresh ciphertext (the fixed-key class shares one key).
+  fresh ciphertext. Pools cycle modulo 262,144. The fixed-key class shares one key and the all-zero class one
+  ciphertext, so each holds one component constant.
 - Classes are interleaved in shuffled balanced blocks. Each sample is copied into one working buffer before
   timing. `rdtscp`+`lfence`.
 - Each job is pinned to its own physical core (29–39; the δ=3 pair on core 39), with SMT siblings idle.
@@ -151,8 +178,17 @@ Negative control: inserting a single `if (ny != Y_BASE) nop` is **detected**.
 All 11 pass the |t| < 4.5 criterion, even when taking the maximum over 101 tests. For comparison, v1 reached
 |t| = 3.32 on a 64-input pool at 800,000 measurements.
 
-The forced classes run under a test build, so the coin oracle is present in both classes. It is branch-free and
-armed for every measurement.
+**Build attribution.** All 11 archived runs above used the **oracle-enabled test build**: `rr.c` compiled
+directly with `RR_TEST_ORACLE`, so the branch-free coin oracle is armed for every measured decapsulation,
+including in the ordinary pairs. They are test-build measurements, not measurements of the production library.
+The build now separates the two:
+
+- the non-forced pairs (1: valid vs bit flip, 2: valid vs all-zero, 6: fixed vs random key) link against the
+  production `librr_ilrpc.a`, with no `RR_TEST_ORACLE`;
+- the forced-defect pairs (3/4/5) remain clearly labeled oracle-enabled test binaries.
+
+A sanity run of the production-linked binaries (`make dudect-sanity`, 200,000 measurements; 100,000 counted per pair after 100,000 calibration; six production pairs across both profiles; max |t| over 101 tests 1.454–3.496, all < 4.5; 0 bad outputs; pinned smoke run on cores 30–35) shows that they link and run
+cleanly. It is a smoke test; the 10M runs have not been repeated on the production build.
 
 ## 8. Benchmarks ([bench_latency.log](bench_latency.log), [bench_tcp_gcm.log](bench_tcp_gcm.log), [bench_mt.log](bench_mt.log), [ct1_vs_ct2_97_89.log](ct1_vs_ct2_97_89.log))
 
@@ -182,7 +218,8 @@ Full exchanges per second (threads pinned to cpus 0..T−1; 64 threads uses 24 S
 | 64 | 95,831 | 195,065 | 219,561 |
 
 97-89 decoder choice: CT-1 decaps 157.6–158.0 µs, versus 98.5–100.1 µs for CT-2 (7 alternating runs). CT-2 is
-faster, passes 110,000/110,000 at δ=2 where CT-1 fails, and models at 2^-72.00. **CT-2 is shipped.**
+faster, passes 110,000/110,000 at δ=2, and models at ≤ 2^-71.99. A CT-1 build rejected 1,000/1,000 separately
+planted δ=2 trials (a smaller, separate sample). **CT-2 is shipped.**
 
 The 103-97 CT-3 decaps of 270.9 µs meets the < 500 µs target and lands in the 250–400 µs aim. That is about
 190× faster than the 52 ms 11,811-plane geometric covering.
@@ -193,17 +230,19 @@ The 103-97 CT-3 decaps of 270.9 µs meets the < 500 µs target and lands in the 
    failed 16/3,000 at δ=3. Every failure came from isolated candidates outside the bad space: 4-row kernels ×
    25-dim G give 100 products, which do not always span the 89-dim E^⊥. The 7-row scans at m=97 showed none, and
    at m=89 they appeared about once per 6,000 trials. **Fix:** each stage now uses a constant-time 16-slot
-   majority vote and peels one vector, instead of a 2-slot echelon table, masked by a residual-defect counter
+   bounded plurality vote and peels one vector, instead of a 2-slot echelon table, masked by a residual-defect counter
    (equivalent to the ny ≥ 26/27 masks).
 2. **Schedule widened from the brief, on measured reliability.** The brief's schedule was 8 t=5 subsets in
    stage 1, then T_A/T_B, then T_A. On 100,000 δ=3 trials it failed 5 times: 4 complete stage-2 misses (T_A and
-   T_B overlap in 5 rows, so their misses correlate), 1 stage-1 miss, and 1 stage-1 false vote. The shipped
+   T_B overlap in 5 rows, so their misses correlate), 1 stage-1 miss, and 1 stage-1 false vote. These are 6
+   events in 5 failed trials, so the categories overlap: at least one trial showed two of them. The shipped
    schedule is:
    - stage 1 (δ=3 only): 12 t=5 subsets;
    - stage 2: T_A, T_B plus 2 t=5 subsets;
    - stage 3: T_A.
 
-   The 18 t=5 subsets have pairwise overlap ≤ 3, so no 4-row kernel repeats across scans. Result: 0/300,000
+   The table holds 18 t=5 subsets with pairwise overlap ≤ 3. The schedule uses 14 of them (indices 0–11 in
+   stage 1 and 14–15 in stage 2), so no 4-row kernel repeats across scans. Result: 0/300,000
    failures, at 270.9 µs. A heavier variant (16 + 4 + 2 t=5 scans) was also 100,000/100,000 at ~350 µs and was
    not shipped. 97-89 stage 2 uses four 7-row subsets.
 3. The brief's "zero dual slots create trivial e_j hits" concern does not arise in this dependency formulation.
@@ -214,13 +253,24 @@ The 103-97 CT-3 decaps of 270.9 µs meets the < 500 µs target and lands in the 
    applied to full 64-bit bitmaps and broke all repairs. The δ=0 microbenchmark could not see it, because valid
    ciphertexts need no repair. It was fixed with `ct_nz`. All logs above come from the fixed code.
 5. GCC ASan fake-stack incompatibility with 64-byte AVX-512 spills (see §5). The clang run covers use-after-return.
-6. **Repair success is empirical.** Zero failures in 110,000 trials per stratum gives a 95% conditional bound of
-   about 2.7e-5. The modeled DFRs (2^-135.73 and 2^-72.00) assume perfect repair to depth. A bound proved from the
-   measurements alone is far weaker, ≈ 2^-31 · 2.7e-5 ≈ 2^-46 for 103-97. The higher strata are deterministic up
-   to spurious hits, which the vote rejects; that argument is heuristic and unproved.
+6. **Repair success is empirical.** The measurement-only 95% Clopper–Pearson bounds (1 − 0.05^(1/N), zero
+   failures) are reported separately:
+   - natural: 0/1,000,000 per profile gives < 3.00e-6 per profile;
+   - planted: 0/110,000 per stratum gives < 2.73e-5 per stratum.
+
+   The planted bound holds under the planted sampling law, which has not been shown to equal the natural law
+   conditioned on δ. The intervals are not simultaneous. The modeled DFRs (≤ 2^-135.73 and ≤ 2^-71.99) assume
+   full product rank and perfect repair to depth. Multiplying the planted δ=1 bound by the *modeled* factor
+   2^-31 gives ≈ 2^-31 · 2.73e-5 ≈ 2^-46 for 103-97. That is an illustrative single-stratum model-weighted
+   contribution, not a bound: it uses an unmeasured model factor and omits the other strata and events.
+   Rank-nullity guarantees a nonempty kernel only for t=7, δ=2. The t=5, δ=3 scans and the bounded 16-slot
+   plurality vote are heuristic and verified empirically (0 / 500,000 wrong peels). A worst-case repair proof
+   remains open.
 7. CT evidence covers this CPU and compiler (Zen 5, GCC 14). It requires AVX-512 + VPCLMULQDQ. The trace binary
-   is instrumented, so the production binary is covered by the static scan and dudect.
+   is instrumented, and the archived dudect runs used the oracle-enabled test build (§7). Only the static scan
+   inspects the production objects. The production-linked dudect binaries have had a 100,000-counted sanity run
+   only.
 8. On compute and loopback RTT, ML-KEM-1024 remains faster. RR-ILRPC's gain is wire size.
-9. **Repository hygiene, not changed.** `LICENSE-MIT` names "Cobalt-769 contributors", and `paper/template.typ`
-   has a stale running header. Both are pre-existing, and the v1 whitepaper in `paper/` was not updated for v2.
-   The README carries no internal names or local paths.
+9. **Repository hygiene (resolved).** This historical note no longer applies. `LICENSE-MIT` now names the
+   authors, the monograph's running title is current, and the monograph in `paper/` documents v2 (v1 appears
+   only as retired history). The README carries no internal names or local paths.

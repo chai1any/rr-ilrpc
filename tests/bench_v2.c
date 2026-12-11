@@ -4,8 +4,10 @@
  *   bench_v2 mt <threads> <seconds>         full-exchange throughput, thread i pinned to cpu order[i]
  *
  * Every operation starts from wire bytes: Encaps takes the encoded public key (ML-KEM: EVP import +
- * encapsulate), Decaps takes the encoded ciphertext and a ready secret key. A full exchange is
- * KeyGen + Encaps + Decaps plus a shared-key comparison. */
+ * encapsulate), Decaps takes the encoded ciphertext and a ready secret key. A full exchange is the
+ * per-iteration wall time t3 - t0 of KeyGen + Encaps + Decaps; the shared-key comparison and cleanup
+ * run after t3 (multi-core mode counts completed exchanges including the comparison). Medians of
+ * even-length samples are the midpoint of the two middle values. */
 #define _GNU_SOURCE
 #include "../include/rr_ilrpc.h"
 #include <openssl/core_names.h>

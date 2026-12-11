@@ -1,6 +1,8 @@
-"""Two-event DFR model (rank defect beyond the repair depth OR deficient product space), exact rationals.
-p_S: probability that d independent uniform U-dim subspaces of a V-dim F_2 space (U = rd - r, V = m - r)
-have a nonzero common vector, by Moebius inversion over the subspace lattice:
+"""Two-event DFR model (syndrome defect beyond the repair depth OR closure surplus), exact rationals.
+Assumes full product rank dim(FE) = rd = 72; product rank loss and repair failure are NOT counted.
+p_S is a closure-surplus SURROGATE: the probability that d independent uniform U-dim subspaces of a V-dim
+F_2 space (U = rd - r = 64, V = m - r) have a nonzero common vector, by Moebius inversion over the subspace
+lattice (the real scaled spaces share F and E and are not independent):
   p_S = sum_{i>=1} (-1)^(i+1) 2^(i(i-1)/2) [U i]_2^d / [V i]_2^(d-1)."""
 from fractions import Fraction
 from math import log2

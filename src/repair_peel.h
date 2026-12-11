@@ -6,16 +6,18 @@
  * space of dimension delta = ny - Y_BASE.
  *
  * For t basis rows T of F let L_T(a) = (lambda(a f_l y_j))_{l in T, j < Y}. If a is in E,
- * every row of L_T(a) lies in U, so a rank-one L_T(a) = w (x) u has u in U. Conversely the
- * products ker(w) G span E^perp for generic keys when (t-1) Y_BASE comfortably exceeds
- * m - 8, which forces a in E; therefore hits are bad functionals.
+ * every row of L_T(a) lies in U, so a rank-one L_T(a) = w (x) u has u in U. The converse (a hit
+ * comes from some a in E, hence is a bad functional) is a generic-key HEURISTIC: it holds when the
+ * products ker(w) G span E^perp, which is expected when (t-1) Y_BASE comfortably exceeds m - 8.
+ * It is not a worst-case proof. Spurious hits do occur (5-row scans at m = 97), and the vote below
+ * filters them; the ground-truth diagnostics (RR_DIAG builds) recorded zero wrong peels.
  *
  * w (x) u lies in im L_T iff it is orthogonal to every linear dependency N among the
  * products {f_l y_j : l in T}. The scan finds those dependencies by tagged elimination at
  * fixed addresses, transposes them, and for each nonzero w in F_2^t extracts one u from the
  * kernel of the matrix with columns sum_l w_l N[l][j] (eight w per AVX-512 block).
  *
- * Peeling u with highest bit p replaces S^perp by ker u: y_j += u_j y_p and y_p = 0. Zero
+ * Peeling u with lowest set bit p (the pivot) replaces S^perp by ker u: y_j += u_j y_p and y_p = 0. Zero
  * columns (slots j >= ny and peeled pivots) give unit dependencies and therefore force
  * u_j = 0 in every hit; hits that still touch an inactive column are discarded as well. */
 #define PEEL_MAXT 7
@@ -167,8 +169,10 @@ ALWAYS_INLINE void peel_scan(uint64_t *hits, peel_scratch *s, const fe *prod, co
     }
 }
 
-/* Constant-time vote: the most frequent nonzero candidate (ties: first seen), or 0.
- * Sixteen slots held in two AVX-512 registers; every candidate costs the same instructions.
+/* Constant-time vote: a bounded 16-slot plurality rule. The first 16 distinct nonzero candidates
+ * (in scan order) get slots; later distinct values are ignored, repeats of slotted values are counted.
+ * Returns the slotted value with the highest count (ties: the first seen), or 0 if there is none.
+ * Slots are held in two AVX-512 registers; every candidate costs the same instructions.
  * Real bad functionals recur across many w and subsets; a spurious hit (an element outside E
  * whose restriction happens to be rank one) is an isolated singleton. */
 static uint64_t vote(const uint64_t *hits, int k) {
@@ -220,11 +224,14 @@ static void peel_one(fe *prod, uint64_t u, uint64_t *residual, uint64_t *active,
 }
 
 #ifdef RR_DIAG
-/* Test-only observer: stage number, candidate hits, current products. */
-static void rr_diag_stage(int stage, const uint64_t *hits, int k, uint64_t chosen, const fe *prod, uint64_t residual);
-#define DIAG(stage, hits, k, chosen) rr_diag_stage(stage, hits, k, chosen, prod, *residual)
+/* Test-only observer: stage number, candidate hits, voted candidate, current products, and whether
+ * peel_one will apply it (computed with the same gate and take rule as peel_one). */
+static void rr_diag_stage(int stage, const uint64_t *hits, int k, uint64_t chosen, const fe *prod, uint64_t residual,
+                          uint64_t applied);
+#define DIAG(stage, hits, k, chosen, gate)                                                                     \
+    rr_diag_stage(stage, hits, k, chosen, prod, *residual, ct_nz(chosen) & ct_nz(*residual) & (gate))
 #else
-#define DIAG(stage, hits, k, chosen) ((void)0)
+#define DIAG(stage, hits, k, chosen, gate) ((void)0)
 #endif
 
 /* Fixed public schedules; each stage collects candidates, votes one bad functional and peels it.
@@ -241,8 +248,9 @@ static void rr_diag_stage(int stage, const uint64_t *hits, int k, uint64_t chose
  *     stage 2: T_A, T_B, T_C = F[0,1,4..8], T_D = F[0..3,6..8]
  *     stage 3: T_A on the updated products
  *
- * The 18 five-row subsets have pairwise intersections of at most three rows, so no 4-row kernel
- * (the source of spurious hits) repeats across scans (randomized greedy packing, seed 64). */
+ * The table T5 holds 18 five-row subsets with pairwise intersections of at most three rows, so no
+ * 4-row kernel (the source of spurious hits) repeats across scans (randomized greedy packing, seed
+ * 64). The schedule uses 14 of them: indices 0-11 in stage 1 and 14-15 in stage 2 (CT-3 only). */
 static const uint8_t T7[4][7] = {{0, 1, 2, 3, 4, 5, 6}, {2, 3, 4, 5, 6, 7, 8}, {0, 1, 4, 5, 6, 7, 8}, {0, 1, 2, 3, 6, 7, 8}};
 static const uint8_t T5[18][5] = {{2, 4, 5, 6, 7}, {0, 1, 4, 7, 8}, {0, 1, 3, 5, 8}, {0, 1, 2, 6, 7}, {0, 2, 3, 7, 8},
                                   {1, 3, 5, 6, 7}, {2, 3, 4, 5, 8}, {0, 2, 4, 6, 8}, {1, 2, 3, 4, 7}, {0, 1, 3, 4, 6},
@@ -269,18 +277,18 @@ static void peel_repair(fe *prod, uint64_t *residual, uint64_t *active, uint64_t
 #if RR_DEPTH >= 3
     k = peel_stage(hits, s, prod, 0, 0, S1_T5, *active);
     u = vote(hits, k);
-    DIAG(1, hits, k, u);
+    DIAG(1, hits, k, u, ct_eq_mask(ny, RR_Y) & 1);
     peel_one(prod, u, residual, active, ct_eq_mask(ny, RR_Y) & 1);
 #else
     (void)ny;
 #endif
     k = peel_stage(hits, s, prod, S2_T7, 14, S2_T5, *active);
     u = vote(hits, k);
-    DIAG(2, hits, k, u);
+    DIAG(2, hits, k, u, 1);
     peel_one(prod, u, residual, active, 1);
     k = peel_stage(hits, s, prod, S3_T7, 0, S3_T5, *active);
     u = vote(hits, k);
-    DIAG(3, hits, k, u);
+    DIAG(3, hits, k, u, 1);
     peel_one(prod, u, residual, active, 1);
     OPENSSL_cleanse(hits, sizeof(hits));
     u = 0;

@@ -1,27 +1,90 @@
 /* dudect-style leakage test for RR-ILRPC v2 decapsulation.
  *
- *   dudect_v2 <pair> <measurements> <pool> <measure_cpu> <gen_cpu_first> <gen_cpu_count> [<gen_cpu_first2> <count2>]
+ *   dudect_v2_<profile>        <pair> <measurements> <pool> <measure_cpu> <gen_cpu_first> <gen_cpu_count> [<gen_cpu_first2> <count2>]
+ *   dudect_v2_oracle_<profile> (same arguments)
  *
- * pair 1: valid (delta = 0) vs single-bit-flip invalid ciphertext
+ * pair 1: valid (natural, unconditioned) vs single-bit-flip invalid ciphertext
  *      2: valid vs all-zero ciphertext
  *      3: valid vs planted delta = 1 repair        4: valid vs planted delta = 2 repair
  *      5: valid vs planted delta = 3 repair (CT-3 profile only)
  *      6: fixed secret key vs random secret keys (all valid ciphertexts)
  *
+ * Two builds of this file (see Makefile):
+ *   PRODUCTION  build/dudect_v2_<profile>: uses only the public API and links the production objects
+ *               in build/librr_ilrpc.a (no RR_TEST_ORACLE code in the measured decapsulation).
+ *               Accepts pairs 1, 2 and 6 only.
+ *   ORACLE TEST build/dudect_v2_oracle_<profile> (-DRR_DUDECT_ORACLE): compiles src/rr.c directly with
+ *               RR_TEST_ORACLE so that defects can be planted through the programmable coin oracle.
+ *               Required for the forced-defect pairs 3, 4 and 5; it also accepts 1, 2 and 6 to
+ *               reproduce the archived results/dudect runs, all of which used this test build.
+ *
  * Every class draws from its own pool of `pool` independently generated samples (fresh key, fresh
  * chart secret, fresh ciphertext per sample; the fixed-key class shares one key). Pools are built
  * in parallel on the generator CPUs, then the measuring thread pins itself to measure_cpu. Classes
  * are interleaved in independently shuffled balanced blocks of 256; each measurement copies its
- * sample into one fixed working buffer and arms the test coin oracle with that sample's chart
- * secret and coins (outside the timed region), so both classes run with identical memory layout.
- * Every output key is checked (untimed) against the expected accept or reject key.
+ * sample into one fixed working buffer (and, in the oracle build, arms the test coin oracle with that
+ * sample's chart secret and coins outside the timed region), so both classes run with identical
+ * memory layout. Every output key is checked (untimed) against the expected accept or reject key.
  *
  * Statistics follow dudect: Welch's t on the raw distribution and on 100 upper-tail crops with
- * thresholds at percentiles 1 - 0.5^(10 (k+1)/100) of the first 100,000 pooled measurements. */
+ * thresholds at percentiles 1 - 0.5^(10 (k+1)/100) of the first 100,000 pooled measurements (the
+ * calibration window, which is not counted). */
 #define _GNU_SOURCE
+#ifdef RR_DUDECT_ORACLE
 #define RR_TEST_ORACLE 1
 #include "../src/rr.c"
 #include "harness.h"
+#define BUILD_LABEL "oracle-test(src/rr.c+RR_TEST_ORACLE)"
+#else
+/* Production build: public API only, linked against build/librr_ilrpc.a. */
+#include "../include/rr_ilrpc.h"
+#include "../src/params.h"
+#include <openssl/evp.h>
+#include <openssl/rand.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#define BUILD_LABEL "production(build/librr_ilrpc.a)"
+#define RANK 8
+typedef API(secret) secret;
+#if RR_PROFILE == 10397
+enum { PK = RR103_97_PUBLICKEYBYTES, CT = RR103_97_CIPHERTEXTBYTES, TB = RR103_97_ENCAPSCOINBYTES };
+#else
+enum { PK = RR97_89_PUBLICKEYBYTES, CT = RR97_89_CIPHERTEXTBYTES, TB = RR97_89_ENCAPSCOINBYTES };
+#endif
+_Static_assert(CT == (RR_N * (RR_M - RANK) + 7) / 8, "ciphertext size");
+static void check(int ok, const char *what) {
+    if (!ok) {
+        fprintf(stderr, "test invariant failed: %s\n", what);
+        exit(1);
+    }
+}
+static void rnd(void *p, size_t n) { check(RAND_bytes(p, (int)n) == 1, "RAND_bytes"); }
+static uint64_t rnd64(void) {
+    uint64_t v;
+    rnd(&v, sizeof(v));
+    return v;
+}
+typedef struct {
+    uint8_t pk[PK], ct[CT], key[32], tb[TB];
+    secret sk;
+} sample;
+static void fresh(sample *s) {
+    check(API(keygen)(s->pk, &s->sk) == 0, "keygen");
+    rnd(s->tb, TB);
+    check(API(encaps_derand)(s->ct, s->key, s->pk, s->tb) == 0, "encaps");
+}
+/* Independent implicit-rejection reference: SHAKE256(label || "rej" || z || ct). */
+static int reject_key(uint8_t out[32], const uint8_t z[64], const uint8_t ct[CT]) {
+    static const char label[] = RR_LABEL "rej";
+    EVP_MD_CTX *c = EVP_MD_CTX_new();
+    int ok = c && EVP_DigestInit_ex(c, EVP_shake256(), NULL) && EVP_DigestUpdate(c, label, sizeof(label) - 1) &&
+             EVP_DigestUpdate(c, z, 64) && EVP_DigestUpdate(c, ct, CT) && EVP_DigestFinalXOF(c, out, 32);
+    EVP_MD_CTX_free(c);
+    return ok;
+}
+#endif
 #include <math.h>
 #include <pthread.h>
 #include <sched.h>
@@ -42,10 +105,14 @@ static void make(entry *e, int cls) {
         if (pair == 6 && cls == 0) { /* fixed secret key, fresh ciphertext */
             s->sk = fixed_key;
             memcpy(s->pk, fixed_pk, PK);
-            planted.armed = 0;
             rnd(s->tb, TB);
+#ifdef RR_DUDECT_ORACLE
+            planted.armed = 0;
+#endif
             check(API(encaps_derand)(s->ct, s->key, s->pk, s->tb) == 0, "encaps");
+#ifdef RR_DUDECT_ORACLE
             check(hash(s->coins, RR_N, "coins", s->sk.pkh, 32, s->tb, TB, NULL, 0), "coins");
+#endif
         } else
             fresh(s);
         memcpy(e->expect, s->key, 32);
@@ -61,8 +128,12 @@ static void make(entry *e, int cls) {
         fresh(s);
         memcpy(e->expect, s->key, 32);
     } else {
+#ifdef RR_DUDECT_ORACLE
         forced(s, pair - 2);
         memcpy(e->expect, s->key, 32);
+#else
+        check(0, "forced-defect pairs need the oracle-test build");
+#endif
     }
 }
 
@@ -77,7 +148,9 @@ static void *gen(void *arg) {
     pthread_setaffinity_np(pthread_self(), sizeof(set), &set);
     for (int i = g->first; i < g->first + g->count; i++)
         make(&pool[g->cls][i], g->cls);
+#ifdef RR_DUDECT_ORACLE
     planted.armed = 0;
+#endif
     return NULL;
 }
 
@@ -108,9 +181,15 @@ int main(int argc, char **argv) {
         fprintf(stderr, "usage: dudect_v2 <pair> <measurements> <pool> <measure_cpu> <gen_first> <gen_count> [<gen_first2> <gen_count2>]\n");
         return 2;
     }
+#ifdef RR_DUDECT_ORACLE
     pthread_once(&once, ct_init);
+#endif
     pair = atoi(argv[1]);
     const long n = atol(argv[2]);
+    if (n <= 100000) { /* calibration window below */
+        fprintf(stderr, "dudect_v2: measurements must exceed the 100,000-measurement calibration window\n");
+        return 2;
+    }
     poolsize = atoi(argv[3]);
     const int mcpu = atoi(argv[4]);
     int gcpu[256], ng = 0;
@@ -119,6 +198,12 @@ int main(int argc, char **argv) {
             gcpu[ng++] = atoi(argv[5 + 2 * r]) + i;
     if (pair < 1 || pair > 6 || (pair == 5 && RR_DEPTH < 3))
         return 2;
+#ifndef RR_DUDECT_ORACLE
+    if (pair >= 3 && pair <= 5) {
+        fprintf(stderr, "dudect_v2: pair %d plants defects and needs the oracle-test build (dudect_v2_oracle_*)\n", pair);
+        return 2;
+    }
+#endif
     const char *names[] = {"", "valid vs bit-flip invalid", "valid vs all-zero ct", "valid vs forced delta=1",
                            "valid vs forced delta=2", "valid vs forced delta=3", "fixed key vs random keys"};
     check(API(keygen)(fixed_pk, &fixed_key) == 0, "keygen");
@@ -142,8 +227,8 @@ int main(int argc, char **argv) {
     CPU_ZERO(&set);
     CPU_SET(mcpu, &set);
     check(sched_setaffinity(0, sizeof(set), &set) == 0, "affinity");
-    printf("profile=%s pair=%d (%s) measurements=%ld pool_per_class=%d cpu=%d gen_threads=%d gen_seconds=%ld\n",
-           RR_LABEL, pair, names[pair], n, poolsize, sched_getcpu(), ng, (long)(time(NULL) - g0));
+    printf("build=%s profile=%s pair=%d (%s) measurements=%ld pool_per_class=%d cpu=%d gen_threads=%d gen_seconds=%ld\n",
+           BUILD_LABEL, RR_LABEL, pair, names[pair], n, poolsize, sched_getcpu(), ng, (long)(time(NULL) - g0));
     fflush(stdout);
     static entry work;
     welch w[TESTS];
@@ -169,9 +254,11 @@ int main(int argc, char **argv) {
         }
         const int cls = order[off];
         work = pool[cls][idx[cls]++ % poolsize];
+#ifdef RR_DUDECT_ORACLE
         memcpy(planted.tb, work.s.tb, TB);
         memcpy(planted.coins, work.s.coins, RR_N);
         planted.armed = 1;
+#endif
         uint8_t key[32];
         unsigned aux;
         _mm_lfence();
@@ -211,9 +298,9 @@ int main(int argc, char **argv) {
     double tmax = 0;
     for (int k = 0; k < TESTS; k++)
         tmax = fmax(tmax, fabs(wt(&w[k])));
-    printf("RESULT profile=%s pair=%d (%s) measurements=%ld counted=%ld cpu=%d t_raw=%.3f t_crop50=%.3f t_crop90=%.3f "
+    printf("RESULT build=%s profile=%s pair=%d (%s) measurements=%ld counted=%ld cpu=%d t_raw=%.3f t_crop50=%.3f t_crop90=%.3f "
            "max_abs_t_over_101_tests=%.3f bad_outputs=%ld verdict=%s\n",
-           RR_LABEL, pair, names[pair], n, counted, sched_getcpu(), wt(&w[0]), wt(&w[1 + 9]), wt(&w[1 + 33]), tmax, bad,
+           BUILD_LABEL, RR_LABEL, pair, names[pair], n, counted, sched_getcpu(), wt(&w[0]), wt(&w[1 + 9]), wt(&w[1 + 33]), tmax, bad,
            tmax < 4.5 && !bad ? "PASS(|t|<4.5)" : "FAIL");
     return !(tmax < 4.5 && !bad);
 }

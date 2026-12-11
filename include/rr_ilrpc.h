@@ -5,10 +5,18 @@
  *   rr103_97_*  RR-ILRPC-103-97  (n,m,r,d) = (103,97,8,9)  PK 1,249 B  CT 1,146 B  static-key, CT-3 repair
  *   rr97_89_*   RR-ILRPC-97-89   (n,m,r,d) = (97,89,8,9)   PK 1,080 B  CT   983 B  ephemeral,  CT-2 repair
  *
- * All functions return 0 on success and -1 on entropy/provider failure or a malformed
- * (non-canonical) public key. Decapsulation returns 0 for every ciphertext of the fixed length
- * if the provider succeeds; invalid ciphertexts yield the implicit-rejection key
- * SHAKE256(label || "rej" || z || ct). Secret structs must be wiped with *_clear().
+ * Return conventions:
+ *   *_keygen          0 on success; -1 on entropy/provider failure (it retries rank-deficient draws
+ *                     internally, up to 8 fresh seeds).
+ *   *_keygen_derand   0 on success; -1 on provider failure or when the seed derives a rank-deficient
+ *                     key (probability below 2^-80; retry with a fresh seed).
+ *   *_encaps, *_encaps_derand
+ *                     0 on success; -1 on entropy/provider failure or a malformed (non-canonical)
+ *                     public key.
+ *   *_decaps          0 for every ciphertext of the fixed length if the provider succeeds; invalid
+ *                     ciphertexts yield the implicit-rejection key SHAKE256(label || "rej" || z || ct).
+ *                     -1 only on provider failure.
+ *   *_clear           void; wipes a secret struct. Secret structs must be wiped with *_clear().
  *
  * *_keygen_derand / *_encaps_derand take the caller's randomness explicitly and exist for
  * known-answer tests. Production callers should use *_keygen / *_encaps. */

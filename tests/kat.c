@@ -1,6 +1,11 @@
 /* Deterministic known-answer tests for both RR-ILRPC v2 profiles (public API only).
  *
- *   kat [outdir] [count]      writes <outdir>/rr103_97.kat and <outdir>/rr97_89.kat, prints SHA-256
+ *   kat <outdir> [count] [refdir]
+ *       writes <outdir>/rr103_97.kat and <outdir>/rr97_89.kat and prints their SHA-256. With refdir
+ *       (normally results/kat, the immutable checked-in vectors) each fresh file must also be
+ *       byte-identical to <refdir>/<name>.kat; any mismatch makes the exit status nonzero.
+ *       <outdir> must not be <refdir>: regenerating the reference vectors is a separate maintainer
+ *       action (make kat-update).
  *
  * Vector i uses keygen seed (128 B) || encaps coins (TB B) = SHAKE256("RR-ILRPC v2 KAT/<profile>/" || le32(i)).
  * Each record: seed, coins, pk, ct, ss (accepting decapsulation, checked against encapsulation), and
@@ -73,7 +78,10 @@ static int sha256_file(const char *path, char out[65]) {
             fputc('\n', f);                                                                                \
             p##_clear(&sk);                                                                                \
         }                                                                                                  \
-        fclose(f);                                                                                         \
+        if (ferror(f))                                                                                     \
+            bad++;                                                                                         \
+        if (fclose(f) != 0)                                                                                \
+            bad++;                                                                                         \
         char h[65];                                                                                        \
         sha256_file(path, h);                                                                              \
         printf("%s vectors=%d failures=%d sha256(%s)=%s\n", LABEL, count, bad, #p ".kat", h);              \
@@ -82,8 +90,39 @@ static int sha256_file(const char *path, char out[65]) {
 PROFILE(rr103_97, RR103_97_PUBLICKEYBYTES, RR103_97_CIPHERTEXTBYTES, RR103_97_ENCAPSCOINBYTES, "RR-ILRPC-103-97")
 PROFILE(rr97_89, RR97_89_PUBLICKEYBYTES, RR97_89_CIPHERTEXTBYTES, RR97_89_ENCAPSCOINBYTES, "RR-ILRPC-97-89")
 
+/* Byte-for-byte comparison of <dir>/<name> against <ref>/<name>. Returns 0 iff identical. */
+static int compare(const char *dir, const char *ref, const char *name) {
+    char a[1024], b[1024];
+    snprintf(a, sizeof(a), "%s/%s", dir, name);
+    snprintf(b, sizeof(b), "%s/%s", ref, name);
+    FILE *fa = fopen(a, "rb"), *fb = fopen(b, "rb");
+    int same = fa && fb;
+    while (same) {
+        int ca = fgetc(fa), cb = fgetc(fb);
+        same = ca == cb;
+        if (ca == EOF || cb == EOF)
+            break;
+    }
+    same = same && !ferror(fa) && !ferror(fb);
+    if (fa)
+        fclose(fa);
+    if (fb)
+        fclose(fb);
+    printf("KAT %s vs reference %s: %s\n", a, b, same ? "identical" : "MISMATCH");
+    return !same;
+}
+
 int main(int argc, char **argv) {
-    const char *dir = argc > 1 ? argv[1] : "build";
+    if (argc < 2 || argc > 4) {
+        fprintf(stderr, "usage: kat <outdir> [count] [refdir]\n");
+        return 2;
+    }
+    const char *dir = argv[1], *ref = argc > 3 ? argv[3] : NULL;
     int count = argc > 2 ? atoi(argv[2]) : 100;
-    return kat_rr103_97(dir, count) | kat_rr97_89(dir, count);
+    int rc = kat_rr103_97(dir, count) | kat_rr97_89(dir, count);
+    if (ref) {
+        rc |= compare(dir, ref, "rr103_97.kat");
+        rc |= compare(dir, ref, "rr97_89.kat");
+    }
+    return rc;
 }

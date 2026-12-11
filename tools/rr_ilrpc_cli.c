@@ -1,11 +1,20 @@
-/* rr-ilrpc v2 standalone CLI (keygen, encrypt, decrypt, encaps, decaps, selftest, bench, version).
+/* rr-ilrpc v2 standalone CLI: keygen, encrypt, decrypt, selftest, bench, version.
+ * (The raw KEM operations encaps/decaps are library functions only; see include/rr_ilrpc.h.)
  * Envelope format:
  *   [9B magic "RRILRPC2\0"] [1B suite: 1=103-97, 2=97-89] [12B GCM nonce]
  *   [CT_LEN B KEM ciphertext] [8B LE plaintext length] [ciphertext] [16B GCM tag]
- * All header bytes through the 8B length are authenticated as AES-256-GCM AAD. */
+ * All header bytes through the 8B length are authenticated as AES-256-GCM AAD.
+ *
+ * Size policy: plaintexts are limited to MAX_PT_LEN bytes (1 GiB) and envelopes to
+ * MAX_ENV_LEN = MAX_PT_LEN + MAX_HDR_LEN + TAG_LEN bytes, so every envelope this tool writes can be
+ * read back. Both limits are enforced by probing for EOF exactly at the limit.
+ *
+ * File modes: secret keys and decrypted plaintext are written with mode 0600. Public keys and
+ * envelopes are created with mode 0666 filtered by the caller's umask (no forced chmod). */
 #define _POSIX_C_SOURCE 200809L
 #include "../include/rr_ilrpc.h"
 #include <errno.h>
+#include <limits.h>
 #include <fcntl.h>
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
@@ -28,6 +37,14 @@
 #define ENV_MAGIC_LEN 9 /* 8 chars + NUL */
 #define NONCE_LEN 12
 #define TAG_LEN 16
+#ifndef MAX_PT_LEN
+#define MAX_PT_LEN (1ULL << 30) /* 1 GiB; override with -DMAX_PT_LEN=<n> for boundary tests */
+#endif
+#define MAX_HDR_LEN (ENV_MAGIC_LEN + 1 + NONCE_LEN + RR103_97_CIPHERTEXTBYTES + 8)
+#define MAX_ENV_LEN (MAX_PT_LEN + MAX_HDR_LEN + TAG_LEN)
+#define MAX_KEY_FILE_LEN 4096
+_Static_assert(MAX_PT_LEN <= INT_MAX, "AES-GCM update lengths are passed as int");
+_Static_assert(MAX_ENV_LEN <= SIZE_MAX, "envelope limit must fit size_t");
 
 static void die(const char *msg) {
     fprintf(stderr, "rr-ilrpc: %s\n", msg);
@@ -54,17 +71,28 @@ static uint64_t get_le64(const uint8_t in[8]) {
     return v;
 }
 
-static uint8_t *read_all(FILE *fp, size_t *out_len) {
-    size_t cap = 65536, len = 0;
-    uint8_t *buf = malloc(cap);
+/* Reads the whole stream; fails if it holds more than `limit` bytes (EOF is probed at the limit). */
+static uint8_t *read_all(FILE *fp, size_t limit, size_t *out_len, const char *what) {
+    size_t cap = limit < 65536 ? limit : 65536, len = 0; /* invariant: len <= cap <= limit */
+    uint8_t *buf = malloc(cap ? cap : 1);
     if (!buf) die("out of memory");
     for (;;) {
+        if (len == limit) {
+            int c = fgetc(fp);
+            if (c != EOF) {
+                free(buf);
+                fprintf(stderr, "rr-ilrpc: %s exceeds the %zu-byte limit\n", what, limit);
+                exit(1);
+            }
+            if (ferror(fp)) { free(buf); die("read error"); }
+            break;
+        }
         if (len == cap) {
-            if (cap > (size_t)1 << 30) { free(buf); die("input exceeds 1 GiB limit"); }
-            cap *= 2;
-            uint8_t *nb = realloc(buf, cap);
+            size_t ncap = cap > limit / 2 ? limit : cap * 2;
+            uint8_t *nb = realloc(buf, ncap);
             if (!nb) { free(buf); die("out of memory"); }
             buf = nb;
+            cap = ncap;
         }
         size_t n = fread(buf + len, 1, cap - len, fp);
         len += n;
@@ -77,33 +105,45 @@ static uint8_t *read_all(FILE *fp, size_t *out_len) {
     return buf;
 }
 
-static uint8_t *read_file(const char *path, size_t *out_len) {
+static uint8_t *read_file(const char *path, size_t limit, size_t *out_len, const char *what) {
     FILE *fp = path ? fopen(path, "rb") : stdin;
     if (!fp) { fprintf(stderr, "rr-ilrpc: cannot open '%s': %s\n", path, strerror(errno)); exit(1); }
-    uint8_t *buf = read_all(fp, out_len);
+    uint8_t *buf = read_all(fp, limit, out_len, what);
     if (path) fclose(fp);
     return buf;
 }
 
-static void write_file_mode(const char *path, const uint8_t *data, size_t len, mode_t mode) {
+/* Writes data to path (or stdout when path is NULL). secret != 0 creates the file with mode 0600 and
+ * tightens an existing regular file to 0600; otherwise the file is created with 0666 & ~umask. Returns
+ * 0 on success and -1 (after a diagnostic, and after removing a partially written regular file) on any error,
+ * including a failed flush of stdout. */
+static int write_file_mode(const char *path, const uint8_t *data, size_t len, int secret) {
     if (!path) {
-        if (len && fwrite(data, 1, len, stdout) != len) die("write error on stdout");
-        return;
-    }
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, mode);
-    if (fd < 0) { fprintf(stderr, "rr-ilrpc: cannot write '%s': %s\n", path, strerror(errno)); exit(1); }
-    size_t off = 0;
-    while (off < len) {
-        ssize_t w = write(fd, data + off, len - off);
-        if (w < 0) {
-            if (errno == EINTR) continue;
-            close(fd);
-            fprintf(stderr, "rr-ilrpc: write failed on '%s': %s\n", path, strerror(errno));
-            exit(1);
+        if ((len && fwrite(data, 1, len, stdout) != len) || fflush(stdout) != 0 || ferror(stdout)) {
+            fprintf(stderr, "rr-ilrpc: write error on stdout: %s\n", strerror(errno));
+            return -1;
         }
-        off += (size_t)w;
+        return 0;
     }
-    if (fchmod(fd, mode) != 0 || close(fd) != 0) die("file close/chmod failed");
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, secret ? 0600 : 0666);
+    if (fd < 0) { fprintf(stderr, "rr-ilrpc: cannot write '%s': %s\n", path, strerror(errno)); return -1; }
+    struct stat st;
+    int err = fstat(fd, &st) != 0 ? errno : 0;
+    const int regular = !err && S_ISREG(st.st_mode);
+    if (!err && secret && regular && fchmod(fd, 0600) != 0) err = errno;
+    for (size_t off = 0; !err && off < len;) {
+        ssize_t w = write(fd, data + off, len - off);
+        if (w < 0 && errno == EINTR) continue;
+        if (w <= 0) err = w < 0 ? errno : EIO;
+        else off += (size_t)w;
+    }
+    if (close(fd) != 0 && !err) err = errno;
+    if (err) {
+        fprintf(stderr, "rr-ilrpc: write failed on '%s': %s\n", path, strerror(err));
+        if (regular) unlink(path); /* never unlink device nodes or other special files */
+        return -1;
+    }
+    return 0;
 }
 
 static int derive_aead_key(uint8_t out[32], const uint8_t *hdr, size_t hdr_len, const uint8_t ss[32]) {
@@ -158,18 +198,19 @@ static int cmd_keygen(int argc, char **argv) {
     memcpy(sk_file, SK_MAGIC, MAGIC_LEN);
     sk_file[MAGIC_LEN] = suite;
     memcpy(sk_file + MAGIC_LEN + 1, seed, RR_KEYGENSEEDBYTES);
-    write_file_mode(sk_path, sk_file, sizeof(sk_file), 0600);
+    int wrc = write_file_mode(sk_path, sk_file, sizeof(sk_file), 1);
+    OPENSSL_cleanse(seed, sizeof(seed));
+    OPENSSL_cleanse(sk_file, sizeof(sk_file));
+    if (wrc != 0) { free(auto_pk); return 1; }
 
     size_t pklen = pk_len_for(suite);
     uint8_t pk_file[MAGIC_LEN + 1 + RR103_97_PUBLICKEYBYTES];
     memcpy(pk_file, PK_MAGIC, MAGIC_LEN);
     pk_file[MAGIC_LEN] = suite;
     memcpy(pk_file + MAGIC_LEN + 1, pk, pklen);
-    write_file_mode(pk_path, pk_file, MAGIC_LEN + 1 + pklen, 0644);
+    if (write_file_mode(pk_path, pk_file, MAGIC_LEN + 1 + pklen, 0) != 0) { free(auto_pk); return 1; }
 
-    OPENSSL_cleanse(seed, sizeof(seed));
-    OPENSSL_cleanse(sk_file, sizeof(sk_file));
-    fprintf(stderr, "generated RR-ILRPC-%s keypair:\n  secret: %s (chmod 0600, %zu B)\n  public: %s (%zu B wire)\n",
+    fprintf(stderr, "generated RR-ILRPC-%s keypair:\n  secret: %s (mode 0600, %zu B)\n  public: %s (%zu B wire)\n",
             suite_name(suite), sk_path, sizeof(sk_file), pk_path, pklen);
     free(auto_pk);
     return 0;
@@ -186,7 +227,7 @@ static int cmd_encrypt(int argc, char **argv) {
     if (!pk_path) die("encrypt requires --recipient <key.pk>");
 
     size_t pk_flen = 0;
-    uint8_t *pk_file = read_file(pk_path, &pk_flen);
+    uint8_t *pk_file = read_file(pk_path, MAX_KEY_FILE_LEN, &pk_flen, "public key file");
     if (pk_flen < MAGIC_LEN + 1 || memcmp(pk_file, PK_MAGIC, MAGIC_LEN) != 0) die("invalid public key file");
     uint8_t suite = pk_file[MAGIC_LEN];
     if (suite != SUITE_103_97 && suite != SUITE_97_89) die("unsupported suite in public key");
@@ -195,7 +236,7 @@ static int cmd_encrypt(int argc, char **argv) {
     const uint8_t *pk = pk_file + MAGIC_LEN + 1;
 
     size_t pt_len = 0;
-    uint8_t *pt = read_file(in_path, &pt_len);
+    uint8_t *pt = read_file(in_path, MAX_PT_LEN, &pt_len, "plaintext");
 
     uint8_t kem_ct[RR103_97_CIPHERTEXTBYTES], ss[32], nonce[NONCE_LEN], aead_key[32];
     int rc = (suite == SUITE_103_97) ? rr103_97_encaps(kem_ct, ss, pk) : rr97_89_encaps(kem_ct, ss, pk);
@@ -229,12 +270,12 @@ static int cmd_encrypt(int argc, char **argv) {
     EVP_CIPHER_CTX_free(ctx);
     if (!ok) die("AES-256-GCM encryption failed");
 
-    write_file_mode(out_path, out, total_len, 0644);
+    int wrc = write_file_mode(out_path, out, total_len, 0);
     OPENSSL_cleanse(ss, sizeof(ss));
     OPENSSL_cleanse(aead_key, sizeof(aead_key));
     OPENSSL_cleanse(pt, pt_len);
     free(pt); free(pk_file); free(out);
-    return 0;
+    return wrc != 0;
 }
 
 static int cmd_decrypt(int argc, char **argv) {
@@ -248,7 +289,7 @@ static int cmd_decrypt(int argc, char **argv) {
     if (!sk_path) die("decrypt requires --identity <key.sk>");
 
     size_t sk_flen = 0;
-    uint8_t *sk_file = read_file(sk_path, &sk_flen);
+    uint8_t *sk_file = read_file(sk_path, MAX_KEY_FILE_LEN, &sk_flen, "secret key file");
     if (sk_flen != MAGIC_LEN + 1 + RR_KEYGENSEEDBYTES || memcmp(sk_file, SK_MAGIC, MAGIC_LEN) != 0)
         die("invalid secret key file");
     uint8_t sk_suite = sk_file[MAGIC_LEN];
@@ -256,7 +297,7 @@ static int cmd_decrypt(int argc, char **argv) {
     const uint8_t *seed = sk_file + MAGIC_LEN + 1;
 
     size_t in_len = 0;
-    uint8_t *in = read_file(in_path, &in_len);
+    uint8_t *in = read_file(in_path, MAX_ENV_LEN, &in_len, "envelope");
     if (in_len < ENV_MAGIC_LEN + 1 + NONCE_LEN + 8 + TAG_LEN || memcmp(in, ENV_MAGIC, ENV_MAGIC_LEN) != 0)
         die("invalid ciphertext header");
     uint8_t suite = in[ENV_MAGIC_LEN];
@@ -265,7 +306,8 @@ static int cmd_decrypt(int argc, char **argv) {
     size_t hdr_len = ENV_MAGIC_LEN + 1 + NONCE_LEN + ctlen + 8;
     if (in_len < hdr_len + TAG_LEN) die("truncated ciphertext");
     uint64_t pt_len = get_le64(in + ENV_MAGIC_LEN + 1 + NONCE_LEN + ctlen);
-    if (hdr_len + pt_len + TAG_LEN != in_len) die("ciphertext length mismatch");
+    /* in_len >= hdr_len + TAG_LEN here, so the remaining byte count cannot underflow. */
+    if (pt_len > MAX_PT_LEN || pt_len != (uint64_t)(in_len - hdr_len - TAG_LEN)) die("ciphertext length mismatch");
 
     const uint8_t *nonce = in + ENV_MAGIC_LEN + 1;
     const uint8_t *kem_ct = nonce + NONCE_LEN;
@@ -313,10 +355,10 @@ static int cmd_decrypt(int argc, char **argv) {
         free(pt);
         die("authentication failed (wrong key or tampered ciphertext)");
     }
-    write_file_mode(out_path, pt, (size_t)pt_len, 0644);
+    int wrc = write_file_mode(out_path, pt, (size_t)pt_len, 1);
     OPENSSL_cleanse(pt, (size_t)pt_len);
     free(pt);
-    return 0;
+    return wrc != 0;
 }
 
 static int cmd_selftest(void) {
@@ -382,10 +424,37 @@ static int cmp_dbl(const void *a, const void *b) {
     return (da > db) - (da < db);
 }
 
+/* Same convention as tests/bench_v2.c: midpoint of the two middle elements for even counts. */
 static double median(double *a, int n) {
     qsort(a, (size_t)n, sizeof(double), cmp_dbl);
-    return a[n / 2];
+    return (a[n / 2] + a[(n - 1) / 2]) / 2;
 }
+
+/* Per iteration: t0 KeyGen t1 Encaps t2 Decaps t3. Exchange = t3 - t0 measured per iteration (not the
+ * sum of the three medians); the shared-key comparison and the secret wipe run after t3. Every API
+ * status is checked. */
+#define BENCH_PROFILE(p, NAME, PKB, CTB)                                                              \
+    {                                                                                                 \
+        uint8_t pk[PKB], ct[CTB], s1[32], s2[32];                                                     \
+        p##_secret sk;                                                                                \
+        for (int i = -10; i < iters; i++) {                                                           \
+            double t0 = now_us();                                                                     \
+            int r0 = p##_keygen(pk, &sk);                                                             \
+            double t1 = now_us();                                                                     \
+            int r1 = r0 ? -1 : p##_encaps(ct, s1, pk);                                                \
+            double t2 = now_us();                                                                     \
+            int r2 = r1 ? -1 : p##_decaps(s2, ct, &sk);                                               \
+            double t3 = now_us();                                                                     \
+            if (r0 || r1 || r2) { p##_clear(&sk); die(NAME " bench: API call failed"); }              \
+            if (CRYPTO_memcmp(s1, s2, 32) != 0) { p##_clear(&sk); die(NAME " bench mismatch"); }      \
+            p##_clear(&sk);                                                                           \
+            if (i >= 0) { tk[i] = t1 - t0; te[i] = t2 - t1; td[i] = t3 - t2; tx[i] = t3 - t0; }       \
+        }                                                                                             \
+        printf("%-18s %6d B %10.1f %10.1f %10.1f %10.1f\n", NAME, PKB + CTB, median(tk, iters),        \
+               median(te, iters), median(td, iters), median(tx, iters));                              \
+        OPENSSL_cleanse(s1, 32);                                                                      \
+        OPENSSL_cleanse(s2, 32);                                                                      \
+    }
 
 static int cmd_bench(int argc, char **argv) {
     int iters = (argc >= 1) ? atoi(argv[0]) : 500;
@@ -393,42 +462,15 @@ static int cmd_bench(int argc, char **argv) {
     double *tk = malloc((size_t)iters * sizeof(double));
     double *te = malloc((size_t)iters * sizeof(double));
     double *td = malloc((size_t)iters * sizeof(double));
-    if (!tk || !te || !td) die("out of memory");
+    double *tx = malloc((size_t)iters * sizeof(double));
+    if (!tk || !te || !td || !tx) die("out of memory");
 
-    printf("RR-ILRPC v%s local benchmark (%d iterations, median us):\n", RR_CLI_VERSION, iters);
+    printf("RR-ILRPC v%s local benchmark (%d iterations after 10 warm-up, median us; Exchange = median of\n"
+           "per-iteration KeyGen+Encaps+Decaps wall time):\n", RR_CLI_VERSION, iters);
     printf("%-18s %8s %10s %10s %10s %10s\n", "Profile", "PK+CT", "KeyGen", "Encaps", "Decaps", "Exchange");
-
-    {
-        uint8_t pk[RR103_97_PUBLICKEYBYTES], ct[RR103_97_CIPHERTEXTBYTES], s1[32], s2[32];
-        rr103_97_secret sk;
-        for (int i = -10; i < iters; i++) {
-            double t0 = now_us(); rr103_97_keygen(pk, &sk); double t1 = now_us();
-            rr103_97_encaps(ct, s1, pk); double t2 = now_us();
-            rr103_97_decaps(s2, ct, &sk); double t3 = now_us();
-            if (CRYPTO_memcmp(s1, s2, 32) != 0) die("103-97 bench mismatch");
-            rr103_97_clear(&sk);
-            if (i >= 0) { tk[i] = t1 - t0; te[i] = t2 - t1; td[i] = t3 - t2; }
-        }
-        double mk = median(tk, iters), me = median(te, iters), md = median(td, iters);
-        printf("%-18s %6d B %10.1f %10.1f %10.1f %10.1f\n",
-               "RR-ILRPC-103-97", RR103_97_PUBLICKEYBYTES + RR103_97_CIPHERTEXTBYTES, mk, me, md, mk + me + md);
-    }
-    {
-        uint8_t pk[RR97_89_PUBLICKEYBYTES], ct[RR97_89_CIPHERTEXTBYTES], s1[32], s2[32];
-        rr97_89_secret sk;
-        for (int i = -10; i < iters; i++) {
-            double t0 = now_us(); rr97_89_keygen(pk, &sk); double t1 = now_us();
-            rr97_89_encaps(ct, s1, pk); double t2 = now_us();
-            rr97_89_decaps(s2, ct, &sk); double t3 = now_us();
-            if (CRYPTO_memcmp(s1, s2, 32) != 0) die("97-89 bench mismatch");
-            rr97_89_clear(&sk);
-            if (i >= 0) { tk[i] = t1 - t0; te[i] = t2 - t1; td[i] = t3 - t2; }
-        }
-        double mk = median(tk, iters), me = median(te, iters), md = median(td, iters);
-        printf("%-18s %6d B %10.1f %10.1f %10.1f %10.1f\n",
-               "RR-ILRPC-97-89", RR97_89_PUBLICKEYBYTES + RR97_89_CIPHERTEXTBYTES, mk, me, md, mk + me + md);
-    }
-    free(tk); free(te); free(td);
+    BENCH_PROFILE(rr103_97, "RR-ILRPC-103-97", RR103_97_PUBLICKEYBYTES, RR103_97_CIPHERTEXTBYTES)
+    BENCH_PROFILE(rr97_89, "RR-ILRPC-97-89", RR97_89_PUBLICKEYBYTES, RR97_89_CIPHERTEXTBYTES)
+    free(tk); free(te); free(td); free(tx);
     return 0;
 }
 
@@ -445,7 +487,7 @@ static void usage(void) {
         RR_CLI_VERSION);
 }
 
-int main(int argc, char **argv) {
+static int dispatch(int argc, char **argv) {
     if (argc < 2 || strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0) {
         usage();
         return argc < 2 ? 2 : 0;
@@ -461,4 +503,14 @@ int main(int argc, char **argv) {
     }
     fprintf(stderr, "rr-ilrpc: unknown command '%s' (run --help)\n", argv[1]);
     return 2;
+}
+
+int main(int argc, char **argv) {
+    int rc = dispatch(argc, argv);
+    /* Report buffered stdout failures (e.g. a full device) instead of exiting with success. */
+    if ((fflush(stdout) != 0 || ferror(stdout)) && rc == 0) {
+        fprintf(stderr, "rr-ilrpc: write error on stdout\n");
+        rc = 1;
+    }
+    return rc;
 }

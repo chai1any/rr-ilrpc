@@ -4,7 +4,9 @@
  *   test_v2 forced <delta> <count> <threads>     planted exact-defect ciphertexts through full decaps
  *   test_v2 natural <count> <threads>            unconditioned keygen/encaps/decaps exchanges
  *   test_v2 invalid <count>                      malformed ciphertexts vs SHAKE256(label||rej||z||ct)
- *   test_v2 diag <delta> <count> <threads>       (RR_DIAG builds) hit / false-positive statistics
+ *   diag_v2_<profile> forced <delta> <count> <threads>
+ *                                                RR_DIAG build (make build/diag_v2_10397 or _9789): the
+ *                                                forced run plus per-stage candidate / vote / peel counts
  *
  * Defects are planted through a programmable coin oracle (RR_TEST_ORACLE): for a fresh key and
  * chart secret tb, the coin bits are drawn uniformly from the solutions of the linear system
@@ -26,13 +28,20 @@
 /* ------------------------------------------------------------------ decoder diagnostics */
 #ifdef RR_DIAG
 typedef struct {
-    uint64_t trials, hits[4], false_hits[4], span_bad[4], span_dim_hist[4][8], scan_zero[4], scans[4];
+    uint64_t cand[4], false_cand[4], chunks[4], chunks_empty[4];
+    uint64_t proposed[4], applied[4], false_proposed[4], false_applied[4];
+    uint64_t max_distinct[4], saturated[4];
 } diag_stats;
 static __thread diag_stats *dstat;
 static FILE *diag_dump;
-/* True bad functionals in the current coordinates: u_j = lambda(b y_j), b in B = F E. */
+static int cmp_u64(const void *a, const void *b) {
+    uint64_t x = *(const uint64_t *)a, y = *(const uint64_t *)b;
+    return (x > y) - (x < y);
+}
+/* applied: 1 iff peel_one applies `chosen` (same gate and take rule, see DIAG in repair_peel.h).
+ * True bad functionals in the current coordinates: u_j = lambda(b y_j), b in B = F E. */
 static void rr_diag_stage(int stage, const uint64_t *hits, int k, uint64_t chosen, const fe *prod,
-                          uint64_t residual) {
+                          uint64_t residual, uint64_t applied) {
     if (!dstat)
         return;
     fe g[RANK], y[RR_Y], f0inv = ct_inv(planted_f0);
@@ -56,54 +65,50 @@ static void rr_diag_stage(int stage, const uint64_t *hits, int k, uint64_t chose
                     }
                 }
         }
+#define OUTSIDE_U(v)                                                                                           \
+    ({                                                                                                         \
+        uint64_t r_ = (v);                                                                                     \
+        for (int c_ = RR_Y - 1; c_ >= 0 && r_; c_--)                                                           \
+            if (((r_ >> c_) & 1) && tab[c_])                                                                   \
+                r_ ^= tab[c_];                                                                                 \
+        r_ != 0;                                                                                               \
+    })
     if (stage == 1 && diag_dump && residual == 3) { /* one line per delta-3 trial: hex:scan:real */
         flockfile(diag_dump);
-        for (int i = 0; i < k; i++) {
-            uint64_t u = hits[i], r = u;
-            if (!u)
-                continue;
-            for (int c = RR_Y - 1; c >= 0 && r; c--)
-                if (((r >> c) & 1) && tab[c])
-                    r ^= tab[c];
-            fprintf(diag_dump, "%llx:%d:%d ", (unsigned long long)u, i / 32, r == 0);
-        }
+        for (int i = 0; i < k; i++)
+            if (hits[i])
+                fprintf(diag_dump, "%llx:%d:%d ", (unsigned long long)hits[i], i / 32, !OUTSIDE_U(hits[i]));
         fputc('\n', diag_dump);
         funlockfile(diag_dump);
     }
-    uint64_t nonzero = 0, bad = 0;
+    uint64_t sorted[512], distinct = 0;
     for (int i = 0; i < k; i++) {
-        uint64_t u = hits[i];
-        if (!u)
+        if (!hits[i])
             continue;
-        nonzero++;
-        for (int c = RR_Y - 1; c >= 0 && u; c--)
-            if (((u >> c) & 1) && tab[c])
-                u ^= tab[c];
-        bad += u != 0;
+        sorted[distinct++] = hits[i];
+        dstat->cand[stage]++;
+        dstat->false_cand[stage] += OUTSIDE_U(hits[i]);
     }
-    /* chosen: 0 = none, else in U or not */
-    int dim = chosen != 0, span_bad = 0;
-    {
-        uint64_t u = chosen;
-        for (int c = RR_Y - 1; c >= 0 && u; c--)
-            if (((u >> c) & 1) && tab[c])
-                u ^= tab[c];
-        span_bad = u != 0;
-    }
-    if (residual == 0) /* stage disabled by residual: do not count its candidates */
-        dim = 0, span_bad = 0;
-    for (int i = 0; i < k; i += 32) { /* per 32-candidate chunk (one 5-row scan, quarter 7-row scan) */
+    qsort(sorted, distinct, sizeof(uint64_t), cmp_u64);
+    uint64_t nd = 0;
+    for (uint64_t i = 0; i < distinct; i++)
+        nd += !i || sorted[i] != sorted[i - 1];
+    if (nd > dstat->max_distinct[stage])
+        dstat->max_distinct[stage] = nd;
+    dstat->saturated[stage] += nd > 16; /* the vote only slots the first 16 distinct candidates */
+    for (int i = 0; i < k; i += 32) { /* 32-candidate chunks: one 5-row scan, a quarter of a 7-row scan */
         int any = 0;
         for (int j = 0; j < 32; j++)
             any |= hits[i + j] != 0;
-        dstat->scan_zero[stage] += !any;
-        dstat->scans[stage]++;
+        dstat->chunks_empty[stage] += !any;
+        dstat->chunks[stage]++;
     }
-    dstat->hits[stage] += nonzero;
-    dstat->false_hits[stage] += bad;
-    dstat->span_bad[stage] += span_bad;
-    dstat->span_dim_hist[stage][dim > 7 ? 7 : dim]++;
-    (void)residual;
+    const int bad_choice = chosen && OUTSIDE_U(chosen);
+    dstat->proposed[stage] += chosen != 0;
+    dstat->false_proposed[stage] += bad_choice;
+    dstat->applied[stage] += applied;
+    dstat->false_applied[stage] += applied && bad_choice;
+#undef OUTSIDE_U
 }
 #endif
 
@@ -169,13 +174,18 @@ static int run_parallel(int mode, int delta, int count, int threads) {
         retries += jobs[t].retries;
 #ifdef RR_DIAG
         for (int st = 0; st < 4; st++) {
-            tot.hits[st] += jobs[t].ds.hits[st];
-            tot.false_hits[st] += jobs[t].ds.false_hits[st];
-            tot.span_bad[st] += jobs[t].ds.span_bad[st];
-            tot.scan_zero[st] += jobs[t].ds.scan_zero[st];
-            tot.scans[st] += jobs[t].ds.scans[st];
-            for (int d = 0; d < 8; d++)
-                tot.span_dim_hist[st][d] += jobs[t].ds.span_dim_hist[st][d];
+            const diag_stats *d = &jobs[t].ds;
+            tot.cand[st] += d->cand[st];
+            tot.false_cand[st] += d->false_cand[st];
+            tot.chunks[st] += d->chunks[st];
+            tot.chunks_empty[st] += d->chunks_empty[st];
+            tot.proposed[st] += d->proposed[st];
+            tot.applied[st] += d->applied[st];
+            tot.false_proposed[st] += d->false_proposed[st];
+            tot.false_applied[st] += d->false_applied[st];
+            tot.saturated[st] += d->saturated[st];
+            if (d->max_distinct[st] > tot.max_distinct[st])
+                tot.max_distinct[st] = d->max_distinct[st];
         }
 #endif
     }
@@ -188,15 +198,16 @@ static int run_parallel(int mode, int delta, int count, int threads) {
            (unsigned long long)retries, secs);
 #ifdef RR_DIAG
     for (int st = 1; st < 4; st++) {
-        if (!tot.scans[st])
+        if (!tot.chunks[st])
             continue;
-        printf("  stage%d: hits=%llu false_hits=%llu false_chosen=%llu scans_without_hit=%llu/%llu chosen(0=none,1=some)[only residual>0]:",
-               st, (unsigned long long)tot.hits[st], (unsigned long long)tot.false_hits[st],
-               (unsigned long long)tot.span_bad[st], (unsigned long long)tot.scan_zero[st],
-               (unsigned long long)tot.scans[st]);
-        for (int d = 0; d < 8; d++)
-            printf(" %d:%llu", d, (unsigned long long)tot.span_dim_hist[st][d]);
-        puts("");
+#define U(x) (unsigned long long)(x)
+        printf("  stage%d: candidates=%llu false_candidates=%llu chunks32_without_candidate=%llu/%llu "
+               "votes_proposed=%llu peels_applied=%llu false_proposed=%llu false_applied=%llu "
+               "max_distinct_candidates=%llu votes_over_16_distinct=%llu\n",
+               st, U(tot.cand[st]), U(tot.false_cand[st]), U(tot.chunks_empty[st]), U(tot.chunks[st]),
+               U(tot.proposed[st]), U(tot.applied[st]), U(tot.false_proposed[st]), U(tot.false_applied[st]),
+               U(tot.max_distinct[st]), U(tot.saturated[st]));
+#undef U
     }
 #endif
     fflush(stdout);
